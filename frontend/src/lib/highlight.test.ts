@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { excerptMatcher, normalizeForMatch } from "./highlight";
+import { citedPage, excerptMatcher, normalizeForMatch } from "./highlight";
 
 describe("normalizeForMatch", () => {
   it("ignores accents, case and repeated spaces", () => {
@@ -23,5 +23,21 @@ describe("excerptMatcher", () => {
   it("skips very short pieces that would light up the whole page", () => {
     expect(matches("de")).toBe(false);
     expect(matches("   ")).toBe(false);
+  });
+});
+
+describe("citedPage", () => {
+  const excerpt = "La persona que trabaja bajo la modalidad de teletrabajo tendrá derecho a desconectarse.";
+  const pages = [
+    { number: 1, texts: ["Artículo 102 bis: Concepto. Habrá contrato", "de teletrabajo cuando"] },
+    { number: 2, texts: ["La persona que trabaja bajo la", "modalidad de teletrabajo tendrá", "derecho a desconectarse."] },
+  ];
+
+  it("finds the page of the chunk where the excerpt is", () => {
+    expect(citedPage(pages, excerpt)).toBe(2);
+  });
+
+  it("returns null when the excerpt is on none of them", () => {
+    expect(citedPage(pages, "Otro texto que no está en ninguna página.")).toBeNull();
   });
 });
