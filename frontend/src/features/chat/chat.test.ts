@@ -3,11 +3,12 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 import { SseParser } from "@/lib/chat";
 
-import { applyEvent, pairUp } from "./chat";
+import { applyEvent, pairUp, visibleTurns } from "./chat";
 import { scopeLabel } from "./scope-picker";
 
 const LIVE = {
   question: "¿Preaviso?",
+  questionId: null,
   text: "",
   citations: [],
   queuePosition: null,
@@ -30,14 +31,14 @@ function message(id: string, role: "user" | "assistant", content: string): Schem
 }
 
 describe("the live answer", () => {
-  it("ignores the message event and writes the tokens", () => {
+  it("keeps the saved question id and writes the tokens", () => {
     let live = applyEvent(LIVE, {
       event: "message",
       data: { conversation_id: "c", question_id: "q", answer_id: "a" },
     });
     live = applyEvent(live, { event: "token", data: { text: "Un mes" } });
     live = applyEvent(live, { event: "done", data: { no_evidence: false } });
-    expect(live).toMatchObject({ text: "Un mes", status: "done" });
+    expect(live).toMatchObject({ questionId: "q", text: "Un mes", status: "done" });
   });
 
   it("parses the message event of a conversation", () => {
@@ -88,5 +89,37 @@ describe("scopeLabel", () => {
 
   it("marks documents that no longer exist", () => {
     expect(scopeLabel(["x"], titles)).toBe("1 documento: documento eliminado");
+  });
+});
+
+describe("visibleTurns", () => {
+  const earlier = { question: message("1", "user", "¿A?"), answer: message("2", "assistant", "A.") };
+  const saved = (status: Schemas["MessageRead"]["status"]) => ({
+    question: message("3", "user", "¿B?"),
+    answer: { ...message("4", "assistant", "B."), status },
+  });
+
+  it("shows the live answer after the earlier turns before the question is saved", () => {
+    const result = visibleTurns([earlier], { questionId: null, status: "waiting" });
+    expect(result).toEqual({ turns: [earlier], showLive: true });
+  });
+
+  it("hides the unfinished saved copy while the answer is written live", () => {
+    const result = visibleTurns([earlier, saved("streaming")], { questionId: "3", status: "writing" });
+    expect(result).toEqual({ turns: [earlier], showLive: true });
+  });
+
+  it("shows only the saved copy once it is complete, never both", () => {
+    const turns = [earlier, saved("complete")];
+    expect(visibleTurns(turns, { questionId: "3", status: "done" })).toEqual({ turns, showLive: false });
+  });
+
+  it("keeps a failed live answer, with its error, instead of the saved copy", () => {
+    const result = visibleTurns([earlier, saved("failed")], { questionId: "3", status: "failed" });
+    expect(result).toEqual({ turns: [earlier], showLive: true });
+  });
+
+  it("shows everything saved when nothing is live", () => {
+    expect(visibleTurns([earlier], null)).toEqual({ turns: [earlier], showLive: false });
   });
 });
