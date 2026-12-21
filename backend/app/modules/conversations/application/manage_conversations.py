@@ -23,6 +23,7 @@ from app.modules.conversations.domain.errors import (
     ConversationNotFoundError,
     FeedbackOnlyForAnswersError,
     MessageNotFoundError,
+    StopOnlyForAnswersError,
     TooManyScopeDocumentsError,
 )
 from app.modules.conversations.domain.repository import ConversationRepository
@@ -192,6 +193,38 @@ class RateAnswer:
             raise FeedbackOnlyForAnswersError()
         await self._conversations.set_feedback(
             command.actor.organization_id, message.id, command.feedback, self._clock()
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class StopAnswerCommand:
+    actor: Membership
+    conversation_id: UUID
+    message_id: UUID
+
+
+class StopAnswer:
+    """The person pressed "Detener". The web closes the stream AND calls this, so the saved
+    answer says "Detuviste la respuesta" instead of "La respuesta se interrumpió". Repeating it,
+    or calling it on an answer that already finished, changes nothing."""
+
+    def __init__(
+        self, conversations: ConversationRepository, *, clock: Callable[[], datetime] = utc_now
+    ) -> None:
+        self._conversations = conversations
+        self._clock = clock
+
+    async def execute(self, command: StopAnswerCommand) -> None:
+        conversation = await get_owned(self._conversations, command.actor, command.conversation_id)
+        message = await self._conversations.get_message(
+            command.actor.organization_id, conversation.id, command.message_id
+        )
+        if message is None:
+            raise MessageNotFoundError()
+        if message.role is not MessageRole.ASSISTANT:
+            raise StopOnlyForAnswersError()
+        await self._conversations.mark_stopped(
+            command.actor.organization_id, message.id, self._clock()
         )
 
 

@@ -8,7 +8,9 @@ import { scopeLabel } from "./scope-picker";
 
 const LIVE = {
   question: "¿Preaviso?",
+  conversationId: "c",
   questionId: null,
+  answerId: null,
   text: "",
   citations: [],
   queuePosition: null,
@@ -31,14 +33,14 @@ function message(id: string, role: "user" | "assistant", content: string): Schem
 }
 
 describe("the live answer", () => {
-  it("keeps the saved question id and writes the tokens", () => {
+  it("keeps the saved question and answer ids and writes the tokens", () => {
     let live = applyEvent(LIVE, {
       event: "message",
       data: { conversation_id: "c", question_id: "q", answer_id: "a" },
     });
     live = applyEvent(live, { event: "token", data: { text: "Un mes" } });
     live = applyEvent(live, { event: "done", data: { no_evidence: false } });
-    expect(live).toMatchObject({ questionId: "q", text: "Un mes", status: "done" });
+    expect(live).toMatchObject({ questionId: "q", answerId: "a", text: "Un mes", status: "done" });
   });
 
   it("parses the message event of a conversation", () => {

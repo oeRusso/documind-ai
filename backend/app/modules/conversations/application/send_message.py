@@ -124,7 +124,9 @@ class SendMessage:
         text: list[str] = []
         citations: list[SavedCitation] = []
         no_evidence: bool | None = None
-        status = MessageStatus.STOPPED  # if the stream is closed before Done
+        # If the stream is closed before Done: Stop or a lost connection. Stop says so on its own
+        # (StopAnswer), so here it is an interruption until told otherwise.
+        status = MessageStatus.INTERRUPTED
         try:
             async for event in self._answers.stream(prepared.answer):
                 match event:

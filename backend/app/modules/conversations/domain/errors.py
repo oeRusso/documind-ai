@@ -20,6 +20,11 @@ class FeedbackOnlyForAnswersError(ValidationError):
     message = "Solo se pueden valorar las respuestas"
 
 
+class StopOnlyForAnswersError(ValidationError):
+    code = "stop_only_for_answers"
+    message = "Solo se pueden detener las respuestas"
+
+
 class TooManyScopeDocumentsError(ValidationError):
     code = "too_many_scope_documents"
     message = "Elegí como mucho 50 documentos"

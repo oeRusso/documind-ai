@@ -32,7 +32,9 @@ class SqlConversationStats:
                         WHERE m.status = 'complete' AND NOT coalesce(m.no_evidence, false)
                       ),
                       count(*) FILTER (WHERE m.status = 'complete' AND m.no_evidence),
-                      count(*) FILTER (WHERE m.status IN ('stopped', 'failed', 'streaming')),
+                      count(*) FILTER (
+                        WHERE m.status IN ('stopped', 'interrupted', 'failed', 'streaming')
+                      ),
                       count(*) FILTER (WHERE m.feedback = 'helpful'),
                       count(*) FILTER (WHERE m.feedback = 'not_helpful'),
                       count(DISTINCT c.user_id)

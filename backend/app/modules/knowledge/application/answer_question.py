@@ -182,6 +182,7 @@ class AnswerQuestion:
             markers = MarkerFilter({source.marker for source in prepared.sources})
             answer: list[str] = []
             first_token: float | None = None
+            last_shown: float | None = None
             async for piece in self._llm.stream(
                 prepared.messages, max_tokens=self._options.max_answer_tokens
             ):
@@ -189,7 +190,9 @@ class AnswerQuestion:
                 shown = markers.feed(guard.feed(piece))
                 if shown:
                     answer.append(shown)
+                    last_shown = time.perf_counter()
                     yield Token(shown)
+            ended = time.perf_counter()
             rest = markers.feed(guard.finish()) + markers.finish()
             if rest:
                 answer.append(rest)
@@ -227,6 +230,9 @@ class AnswerQuestion:
             waited_ms=round((started - waited_from) * 1000),
             first_token_ms=round((first_token - started) * 1000) if first_token else None,
             generation_ms=round((time.perf_counter() - started) * 1000),
+            # From the last piece shown to the end of the generation: what the person waits
+            # with the text already still (pieces the filters hold back, the model's last tokens).
+            tail_ms=round((ended - last_shown) * 1000) if last_shown else None,
             answer_chars=sum(len(a) for a in answer),
             # Each citation: document, pages and the exact chunks (stage 7 keeps them in the
             # logs; stage 8 stores them in the `citations` table).

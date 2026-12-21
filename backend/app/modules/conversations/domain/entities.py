@@ -26,8 +26,23 @@ class MessageRole(StrEnum):
 class MessageStatus(StrEnum):
     STREAMING = "streaming"  # being generated (or the process died midway)
     COMPLETE = "complete"
-    STOPPED = "stopped"  # the person pressed Stop / closed the page
+    STOPPED = "stopped"  # the person pressed Stop
+    INTERRUPTED = "interrupted"  # the connection closed first (tab closed, network down)
     FAILED = "failed"  # the model failed
+
+
+# Stop and a closed connection look the same to the stream: it just ends. So "Detener" also
+# sends its own request (POST .../stop), and the two writes can arrive in any order:
+# - the stream's end saves INTERRUPTED, unless Stop already marked the answer STOPPED;
+# - Stop turns STREAMING or INTERRUPTED into STOPPED, never a finished answer.
+STOPPABLE = frozenset({MessageStatus.STREAMING, MessageStatus.INTERRUPTED})
+
+
+def status_after_stream(current: MessageStatus, new: MessageStatus) -> MessageStatus:
+    """The status the end of the stream leaves, given the one already saved."""
+    if new is MessageStatus.INTERRUPTED and current is MessageStatus.STOPPED:
+        return MessageStatus.STOPPED
+    return new
 
 
 class Feedback(StrEnum):

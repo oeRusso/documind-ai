@@ -13,7 +13,7 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, MessageSquare, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { Loader2, MessageSquare, RotateCcw, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -33,8 +33,12 @@ type MessageRead = Schemas["MessageRead"];
 
 type Live = {
   question: string;
+  /** Conversation the question was sent to (the stop request needs it). */
+  conversationId: string | null;
   /** Id of the saved question, from the "message" event: it pairs this answer with its saved copy. */
   questionId: string | null;
+  /** Id of the saved answer, from the "message" event: "Detener" marks it as stopped. */
+  answerId: string | null;
   text: string;
   citations: Citation[];
   queuePosition: number | null;
@@ -44,7 +48,9 @@ type Live = {
 };
 
 const EMPTY_LIVE: Omit<Live, "question"> = {
+  conversationId: null,
   questionId: null,
+  answerId: null,
   text: "",
   citations: [],
   queuePosition: null,
@@ -56,7 +62,7 @@ const EMPTY_LIVE: Omit<Live, "question"> = {
 export function applyEvent(live: Live, event: ChatEvent): Live {
   switch (event.event) {
     case "message":
-      return { ...live, questionId: event.data.question_id };
+      return { ...live, questionId: event.data.question_id, answerId: event.data.answer_id };
     case "queued":
       return { ...live, queuePosition: event.data.position };
     case "token":
@@ -83,6 +89,9 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
   const [source, setSource] = useState<Citation | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // "Detener" closes the stream AND tells the server it was the person (otherwise the saved
+  // answer says "se interrumpió", as when the connection drops). The history reloads after it.
+  const stopping = useRef<Promise<unknown> | null>(null);
   // Each question gets a number: events of an older one (still running on the server after the
   // person switched conversations) are ignored.
   const askNumber = useRef(0);
@@ -155,7 +164,7 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
       if (askNumber.current === number) setLive((current) => (current ? change(current) : current));
     };
     setDraft("");
-    setLive({ question, ...EMPTY_LIVE });
+    setLive({ question, ...EMPTY_LIVE, conversationId: id });
     try {
       const onEvent = (event: ChatEvent) => {
         // "message": the question is saved and has become the title: refresh the history now.
@@ -178,11 +187,28 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
       );
     }
     // The answer is saved (also when stopped or failed): show the saved copy.
+    await stopping.current;
+    stopping.current = null;
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: conversationKey(organizationId, id) }),
       queryClient.invalidateQueries({ queryKey: conversationsKey(organizationId) }),
     ]);
     update((current) => (current.status !== "failed" ? null : current));
+  }
+
+  function stop() {
+    const current = live;
+    controller.current?.abort();
+    if (current?.conversationId && current.answerId) {
+      stopping.current = api
+        .POST("/api/v1/conversations/{conversation_id}/messages/{message_id}/stop", {
+          params: {
+            ...inOrganization(organizationId),
+            path: { conversation_id: current.conversationId, message_id: current.answerId },
+          },
+        })
+        .catch(() => null); // without it the answer just reads "se interrumpió"
+    }
   }
 
   const messages = conversationId ? (detail.data?.messages ?? []) : [];
@@ -213,7 +239,7 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
         </div>
       )}
 
-      {turns.map(({ question, answer }) => (
+      {turns.map(({ question, answer }, index) => (
         <Turn
           key={question.id}
           question={question.content}
@@ -221,10 +247,14 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
           organizationId={organizationId}
           conversationId={conversationId ?? ""}
           onOpenSource={setSource}
+          // Only the last turn, and only when nothing is running: a retry asks again at the end.
+          onRetry={index === turns.length - 1 && !busy && !live ? () => void ask(question.content) : undefined}
         />
       ))}
 
-      {live && showLive && <LiveAnswer live={live} onOpenSource={setSource} />}
+      {live && showLive && (
+        <LiveAnswer live={live} onOpenSource={setSource} onRetry={busy ? undefined : () => void ask(live.question)} />
+      )}
 
       <form
         className="sticky bottom-4 flex flex-wrap gap-3 rounded-2xl border bg-background/95 p-3 shadow-sm backdrop-blur"
@@ -259,7 +289,7 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
           autoFocus
         />
         {busy ? (
-          <Button type="button" size="lg" variant="outline" onClick={() => controller.current?.abort()}>
+          <Button type="button" size="lg" variant="outline" onClick={stop}>
             <Square />
             Detener
           </Button>
@@ -322,8 +352,21 @@ export function visibleTurns(
 const STATUS_NOTES: Record<string, string> = {
   stopped: "Detuviste la respuesta.",
   failed: "No se pudo terminar la respuesta.",
+  interrupted: "La respuesta se interrumpió: se cortó la conexión antes de terminar.",
   streaming: "La respuesta se interrumpió.",
 };
+
+/** Answers that ended by themselves, not by the person's choice: worth asking again. */
+const RETRYABLE = new Set(["failed", "interrupted", "streaming"]);
+
+function RetryButton({ onRetry }: { onRetry: () => void }) {
+  return (
+    <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+      <RotateCcw />
+      Reintentar
+    </Button>
+  );
+}
 
 function Turn({
   question,
@@ -331,12 +374,14 @@ function Turn({
   organizationId,
   conversationId,
   onOpenSource,
+  onRetry,
 }: {
   question: string;
   answer: MessageRead | null;
   organizationId: string;
   conversationId: string;
   onOpenSource: (citation: Citation) => void;
+  onRetry?: () => void;
 }) {
   return (
     <section className="grid gap-3">
@@ -352,6 +397,7 @@ function Turn({
           {STATUS_NOTES[answer.status] && (
             <p className="mt-3 text-sm text-muted-foreground">{STATUS_NOTES[answer.status]}</p>
           )}
+          {onRetry && RETRYABLE.has(answer.status) && <RetryButton onRetry={onRetry} />}
           <Sources citations={answer.citations} onOpenSource={onOpenSource} />
           {answer.status === "complete" && (
             <Feedback organizationId={organizationId} conversationId={conversationId} answer={answer} />
@@ -372,8 +418,18 @@ function Question({ text }: { text: string }) {
 
 /** After this long without a word, say why: on a CPU the model reads the excerpts slowly. */
 const SLOW_WAIT_MS = 8000;
+/** Text unchanged this long while still writing: the model is finishing (citations come last). */
+const FINISHING_MS = 1500;
 
-function LiveAnswer({ live, onOpenSource }: { live: Live; onOpenSource: (citation: Citation) => void }) {
+function LiveAnswer({
+  live,
+  onOpenSource,
+  onRetry,
+}: {
+  live: Live;
+  onOpenSource: (citation: Citation) => void;
+  onRetry?: () => void;
+}) {
   const [slow, setSlow] = useState(false);
   const waiting = live.status === "waiting" && !live.queuePosition;
   useEffect(() => {
@@ -381,6 +437,15 @@ function LiveAnswer({ live, onOpenSource }: { live: Live; onOpenSource: (citatio
     const timer = setTimeout(() => setSlow(true), SLOW_WAIT_MS);
     return () => clearTimeout(timer);
   }, [waiting]);
+  // The text at which the answer looked finished; any new word makes it differ again.
+  const [stillAt, setStillAt] = useState<string | null>(null);
+  const writing = live.status === "writing";
+  useEffect(() => {
+    if (!writing) return;
+    const timer = setTimeout(() => setStillAt(live.text), FINISHING_MS);
+    return () => clearTimeout(timer);
+  }, [writing, live.text]);
+  const finishing = writing && stillAt === live.text;
 
   return (
     <section className="grid gap-3" aria-label="Respuesta en curso">
@@ -405,8 +470,15 @@ function LiveAnswer({ live, onOpenSource }: { live: Live; onOpenSource: (citatio
             onOpenSource={onOpenSource}
           />
         )}
+        {finishing && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground" role="status">
+            <Loader2 className="size-4 animate-spin" />
+            Terminando la respuesta y preparando las fuentes…
+          </p>
+        )}
         {live.status === "stopped" && <p className="mt-3 text-sm text-muted-foreground">Detuviste la respuesta.</p>}
         {live.status === "failed" && <ErrorMessage message={live.error} />}
+        {live.status === "failed" && onRetry && <RetryButton onRetry={onRetry} />}
         <Sources citations={live.citations} onOpenSource={onOpenSource} />
       </div>
     </section>
