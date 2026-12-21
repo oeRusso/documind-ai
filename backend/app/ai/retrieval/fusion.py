@@ -11,6 +11,9 @@ with positions starting at 1 and k = 60 (the value from the original paper, Corm
 - So appearing in both lists matters more than being first in only one: agreement wins.
 - k softens the gap between positions: with k = 60, 1st (1/61) and 5th (1/65) are close,
   so one list cannot impose its order alone.
+
+Weighted RRF: each ranking can have a weight, `weight / (k + position)`. A weight below 1 makes
+that list count less (it still lifts what both lists agree on, just less).
 """
 
 from collections.abc import Hashable, Sequence
@@ -28,10 +31,18 @@ class Fused[T: Hashable]:
 
 
 def reciprocal_rank_fusion[T: Hashable](
-    rankings: Sequence[Sequence[T]], *, k: int = DEFAULT_K, limit: int | None = None
+    rankings: Sequence[Sequence[T]],
+    *,
+    k: int = DEFAULT_K,
+    limit: int | None = None,
+    weights: Sequence[float] | None = None,
 ) -> list[Fused[T]]:
     if k < 1:
         raise ValueError("k must be at least 1")
+    if weights is None:
+        weights = [1.0] * len(rankings)
+    if len(weights) != len(rankings) or any(w <= 0 for w in weights):
+        raise ValueError("weights: one positive number per ranking")
     positions: dict[T, list[int | None]] = {}
     for index, ranking in enumerate(rankings):
         for position, item in enumerate(ranking, start=1):
@@ -40,7 +51,11 @@ def reciprocal_rank_fusion[T: Hashable](
                 slots[index] = position
 
     fused = [
-        Fused(item, sum(1 / (k + p) for p in ranks if p is not None), tuple(ranks))
+        Fused(
+            item,
+            sum(w / (k + p) for w, p in zip(weights, ranks, strict=True) if p is not None),
+            tuple(ranks),
+        )
         for item, ranks in positions.items()
     ]
     # Ties (same score): the one with the best single position first, then input order.

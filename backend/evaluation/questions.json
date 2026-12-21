@@ -711,6 +711,33 @@
       "anchor": "pertenece al titular del certificado digital",
       "expected_page": 2,
       "kind": "keywords"
+    },
+    {
+      "id": "q080",
+      "question": "¿La empresa tiene que pagarme los gastos de internet y luz?",
+      "document": "ley-27555-teletrabajo",
+      "article": "Art. 10",
+      "anchor": "compensación por los mayores gastos",
+      "expected_page": 3,
+      "kind": "natural"
+    },
+    {
+      "id": "q081",
+      "question": "Si trabajo desde mi casa, ¿me devuelven lo que gasto de más en la factura de electricidad?",
+      "document": "ley-27555-teletrabajo",
+      "article": "Art. 10",
+      "anchor": "compensación por los mayores gastos",
+      "expected_page": 3,
+      "kind": "natural"
+    },
+    {
+      "id": "q082",
+      "question": "¿Quién se hace cargo del wifi cuando hago home office?",
+      "document": "ley-27555-teletrabajo",
+      "article": "Art. 10",
+      "anchor": "compensación por los mayores gastos",
+      "expected_page": 3,
+      "kind": "natural"
     }
   ]
 }

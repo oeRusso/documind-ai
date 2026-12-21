@@ -90,6 +90,10 @@ class Settings(BaseSettings):
     # Size of the context given to the model (small models answer better with short contexts).
     rag_context_tokens: int = Field(default=1500, ge=200, le=6000)
     rag_max_answer_tokens: int = Field(default=512, ge=64, le=2048)
+    # Weight of the words ranking in the hybrid search fusion (meaning weighs 1). 0.05 keeps
+    # exact terms ("art. 245") on top without letting common words bury a paraphrase.
+    # Chosen with the evaluation dataset: docs/evaluation/retrieval-2026-12-21.md.
+    search_text_weight: float = Field(default=0.05, gt=0.0, le=1.0)
     # Days of the analytics page start at midnight of this zone (stage 10).
     analytics_timezone: str = "America/Argentina/Buenos_Aires"
     chat_limit_per_user_per_minute: int = Field(default=10, ge=1)

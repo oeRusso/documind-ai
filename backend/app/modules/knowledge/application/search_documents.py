@@ -48,9 +48,17 @@ class SearchResult:
 
 
 class SearchDocuments:
-    def __init__(self, search: ChunkSearch, embeddings: EmbeddingProvider | None) -> None:
+    def __init__(
+        self,
+        search: ChunkSearch,
+        embeddings: EmbeddingProvider | None,
+        *,
+        text_weight: float = 1.0,
+    ) -> None:
         self._search = search
         self._embeddings = embeddings
+        # Weight of the words ranking in the fusion (meaning weighs 1): SEARCH_TEXT_WEIGHT.
+        self._text_weight = text_weight
 
     async def execute(self, query: SearchQuery) -> SearchResult:
         ensure_permission(query.actor.role, Permission.VIEW_DOCUMENTS)
@@ -92,7 +100,9 @@ class SearchDocuments:
         else:
             matches = {m.chunk_id: m for m in [*by_text, *by_vector]}
             fused = reciprocal_rank_fusion(
-                [[m.chunk_id for m in by_vector], [m.chunk_id for m in by_text]], limit=limit
+                [[m.chunk_id for m in by_vector], [m.chunk_id for m in by_text]],
+                limit=limit,
+                weights=[1.0, self._text_weight],
             )
             hits = [SearchHit(matches[f.item], f.score, f.ranks[0], f.ranks[1]) for f in fused]
         best = max((m.score for m in by_vector), default=None)

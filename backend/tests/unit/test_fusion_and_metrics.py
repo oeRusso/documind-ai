@@ -43,6 +43,38 @@ def test_repeated_items_count_once_at_their_best_position() -> None:
     assert fused.score == pytest.approx(1 / 61)
 
 
+def test_weights_scale_each_ranking() -> None:
+    by_meaning = ["a", "b"]
+    by_words = ["b", "c"]
+
+    fused = {f.item: f for f in reciprocal_rank_fusion([by_meaning, by_words], weights=[1, 0.5])}
+
+    assert fused["a"].score == pytest.approx(1 / 61)
+    assert fused["b"].score == pytest.approx(1 / 62 + 0.5 / 61)
+    assert fused["c"].score == pytest.approx(0.5 / 62)
+
+
+def test_a_lighter_ranking_needs_a_small_weight_to_lose_its_agreement_bonus() -> None:
+    # "a" is 1st by meaning only; "x" is 6th by meaning and 1st by words.
+    by_meaning = ["a", "b", "c", "d", "e", "x"]
+    by_words = ["x", "y", "z"]
+
+    def first(weight: float) -> str:
+        return reciprocal_rank_fusion([by_meaning, by_words], weights=[1, weight])[0].item
+
+    # x: 1/66 + w/61 against a: 1/61. x keeps winning until w < (1/61 - 1/66) * 61 ≈ 0.076.
+    assert first(1) == "x"
+    assert first(0.3) == "x"
+    assert first(0.05) == "a"
+
+
+def test_weights_must_match_the_rankings_and_be_positive() -> None:
+    with pytest.raises(ValueError, match="weights"):
+        reciprocal_rank_fusion([["a"], ["b"]], weights=[1])
+    with pytest.raises(ValueError, match="weights"):
+        reciprocal_rank_fusion([["a"], ["b"]], weights=[1, -0.5])
+
+
 def test_empty_inputs_and_invalid_k() -> None:
     assert reciprocal_rank_fusion([]) == []
     assert reciprocal_rank_fusion([[], []]) == []

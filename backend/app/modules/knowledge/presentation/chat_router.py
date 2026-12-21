@@ -82,7 +82,11 @@ def provide_answer_question(
 ) -> AnswerQuestion:
     queue: GenerationQueue = request.app.state.generation_queue
     return AnswerQuestion(
-        SearchDocuments(SqlChunkSearch(session), request.app.state.embeddings),
+        SearchDocuments(
+            SqlChunkSearch(session),
+            request.app.state.embeddings,
+            text_weight=settings.search_text_weight,
+        ),
         request.app.state.llm,
         queue,
         AnswerOptions(

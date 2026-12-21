@@ -397,7 +397,12 @@ async def evaluate(args: argparse.Namespace) -> None:
     def builder(llm: OllamaLLMProvider, min_score: float) -> Build:
         answer_options = AnswerOptions(min_score, options.context_tokens, options.max_answer_tokens)
         return lambda session: AnswerQuestion(
-            SearchDocuments(SqlChunkSearch(session), embeddings), llm, queue, answer_options
+            SearchDocuments(
+                SqlChunkSearch(session), embeddings, text_weight=settings.search_text_weight
+            ),
+            llm,
+            queue,
+            answer_options,
         )
 
     try:

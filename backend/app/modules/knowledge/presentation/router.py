@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request, status
 from pydantic import BaseModel
 
 from app.ai.providers.embeddings import EmbeddingProvider
-from app.core.dependencies import SessionDep
+from app.core.dependencies import SessionDep, SettingsDep
 from app.core.exceptions import ErrorResponse
 from app.modules.auth.presentation.dependencies import CurrentMemberDep
 from app.modules.knowledge.application.search_documents import (
@@ -28,9 +28,11 @@ _ERRORS: dict[int | str, dict[str, Any]] = {
 }
 
 
-def provide_search(request: Request, session: SessionDep) -> SearchDocuments:
+def provide_search(request: Request, session: SessionDep, settings: SettingsDep) -> SearchDocuments:
     embeddings: EmbeddingProvider | None = request.app.state.embeddings
-    return SearchDocuments(SqlChunkSearch(session), embeddings)
+    return SearchDocuments(
+        SqlChunkSearch(session), embeddings, text_weight=settings.search_text_weight
+    )
 
 
 class SearchHitRead(BaseModel):
