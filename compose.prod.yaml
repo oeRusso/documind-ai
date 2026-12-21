@@ -173,6 +173,9 @@ services:
     mem_limit: 4500m  # 3.95 GB measured with bge-m3 + llama3.2:3b (ADR 0009)
     cpus: 3.0
     restart: unless-stopped
+    # Red de Vida reaches only this service, as http://ollama:11434, through the shared
+    # network: it never sees db, valkey or the rest of the stack.
+    networks: [default, ollama-shared]
 
   valkey:
     image: docker.io/valkey/valkey:8.1.10-alpine
@@ -336,3 +339,7 @@ volumes:
   caddy:
   prometheus:
   grafana:
+
+networks:
+  ollama-shared:
+    external: true  # created once on the VPS: docker network create ollama-shared
