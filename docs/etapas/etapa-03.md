@@ -77,7 +77,7 @@ Que cada merge a `main` llegue solo a producción, desde ahora y para siempre.
 - **Latencia en CPU:** el VPS lee el prompt a ~26 tokens/s y genera a ~6,5 tokens/s. Una pregunta
   nueva (~1500 tokens de contexto) tarda ~1 min hasta la primera palabra; repetida, 15 s.
 
-**Mejoras después del deploy (2026-11-16, en `development`, sin desplegar):**
+**Mejoras después del deploy (2026-11-16; desplegadas el 2026-12-21, PRs #23 y #24, commit `1fd093f`):**
 - Historial de la demo privado por navegador (cookie `demo_visitor`, migración 0008, ADR 0015).
 - El chat ya no se queda en blanco con la primera pregunta: no se desmonta al poner el id en la URL,
   muestra la pregunta y «Buscando…» al instante, y avisa si la primera palabra tarda (CPU sin GPU).
@@ -87,7 +87,9 @@ Que cada merge a `main` llegue solo a producción, desde ahora y para siempre.
 - Con una sola organización se muestra su nombre en vez de un desplegable de una opción.
 
 **Pendientes:**
-- Desplegar estas mejoras (`deploy.sh`; aplica la migración 0008) cuando Esteban lo apruebe.
+- Hecho (2026-12-21): backup previo, `deploy.sh` (2 min 34 s, migración 0008 aplicada). Además: `apk upgrade`
+  en la imagen web (CVE de busybox que frenaba Trivy) y la respuesta ya no se ve duplicada un instante
+  al terminar (PR #24). Las imágenes viejas quedan para `rollback.sh`.
 - Esteban: crear su cuenta (`app.jobs.create_account`), cron del backup (`crontab -e`, sin `sudo`),
   tags sobre `main`. `RESTIC_PASSWORD` ya está guardada fuera del servidor (2026-11-16).
 - Simulacros en el VPS: inyección (con la cuenta de Esteban), restore, rollback y carga.
