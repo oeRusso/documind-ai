@@ -6,12 +6,16 @@
  * Saved messages come from GET /conversations/{id}. While a question is being answered, the
  * live answer is drawn from the SSE events; when it ends, the conversation is fetched again
  * (now with the saved answer) and the live copy is dropped.
+ *
+ * The first question of a new conversation creates it and puts its id in the URL. The component
+ * is NOT remounted for that (it would lose the answer being written): it only starts clean when
+ * the person opens another conversation or a new one.
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, MessageSquare, Square, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ErrorMessage } from "@/components/form";
 import { Button } from "@/components/ui/button";
@@ -76,6 +80,22 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
   const [source, setSource] = useState<Citation | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // Each question gets a number: events of an older one (still running on the server after the
+  // person switched conversations) are ignored.
+  const askNumber = useRef(0);
+  const [created, setCreated] = useState<string | null>(null);
+  const [shown, setShown] = useState(conversationId);
+  if (shown !== conversationId) {
+    // Adjusting state while rendering (React's pattern for "reset when a prop changes").
+    setShown(conversationId);
+    if (conversationId === null || conversationId !== created) {
+      setLive(null);
+      setDraft("");
+      setScope(null);
+      setSource(null);
+      setFailure(null);
+    }
+  }
   const busy = live?.status === "waiting" || live?.status === "writing";
 
   const detail = useQuery({
@@ -116,7 +136,9 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
           }),
         );
         id = created.id;
+        setCreated(id);
         router.replace(`/ask?c=${id}`);
+        void queryClient.invalidateQueries({ queryKey: conversationsKey(organizationId) });
       } catch (error) {
         setFailure(errorMessage(error));
         return;
@@ -125,28 +147,31 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
     controller.current?.abort();
     const abort = new AbortController();
     controller.current = abort;
+    const number = ++askNumber.current;
+    const update = (change: (current: Live) => Live | null) => {
+      if (askNumber.current === number) setLive((current) => (current ? change(current) : current));
+    };
     setDraft("");
     setLive({ question, ...EMPTY_LIVE });
     try {
-      await askQuestion(
-        organizationId,
-        question,
-        (event) => setLive((current) => (current ? applyEvent(current, event) : current)),
-        abort.signal,
-        id,
-      );
-      setLive((current) =>
-        current && (current.status === "waiting" || current.status === "writing")
+      const onEvent = (event: ChatEvent) => {
+        // "message": the question is saved and has become the title: refresh the history now.
+        if (event.event === "message") {
+          void queryClient.invalidateQueries({ queryKey: conversationsKey(organizationId) });
+        }
+        update((current) => applyEvent(current, event));
+      };
+      await askQuestion(organizationId, question, onEvent, abort.signal, id);
+      update((current) =>
+        current.status === "waiting" || current.status === "writing"
           ? { ...current, status: "failed", error: "Se cortó la conexión antes de terminar" }
           : current,
       );
     } catch (error) {
-      setLive((current) =>
-        current
-          ? abort.signal.aborted
-            ? { ...current, status: "stopped" }
-            : { ...current, status: "failed", error: errorMessage(error) }
-          : current,
+      update((current) =>
+        abort.signal.aborted
+          ? { ...current, status: "stopped" }
+          : { ...current, status: "failed", error: errorMessage(error) },
       );
     }
     // The answer is saved (also when stopped or failed): show the saved copy.
@@ -154,11 +179,14 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
       queryClient.invalidateQueries({ queryKey: conversationKey(organizationId, id) }),
       queryClient.invalidateQueries({ queryKey: conversationsKey(organizationId) }),
     ]);
-    setLive((current) => (current && current.status !== "failed" ? null : current));
+    update((current) => (current.status !== "failed" ? null : current));
   }
 
   const messages = conversationId ? (detail.data?.messages ?? []) : [];
   const turns = pairUp(messages);
+  // While the answer is drawn live, its saved copy (question + empty "streaming" answer) is hidden.
+  const last = turns.at(-1);
+  if (live && last && (last.answer === null || last.answer.status === "streaming")) turns.pop();
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -317,7 +345,18 @@ function Question({ text }: { text: string }) {
   );
 }
 
+/** After this long without a word, say why: on a CPU the model reads the excerpts slowly. */
+const SLOW_WAIT_MS = 8000;
+
 function LiveAnswer({ live, onOpenSource }: { live: Live; onOpenSource: (citation: Citation) => void }) {
+  const [slow, setSlow] = useState(false);
+  const waiting = live.status === "waiting" && !live.queuePosition;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setSlow(true), SLOW_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+
   return (
     <section className="grid gap-3" aria-label="Respuesta en curso">
       <Question text={live.question} />
@@ -327,7 +366,9 @@ function LiveAnswer({ live, onOpenSource }: { live: Live; onOpenSource: (citatio
             <Loader2 className="size-4 animate-spin" />
             {live.queuePosition
               ? `En espera: ${live.queuePosition === 1 ? "sos la próxima pregunta" : `hay ${live.queuePosition - 1} preguntas antes que la tuya`}.`
-              : "Buscando en los documentos…"}
+              : slow
+                ? "Leyendo los fragmentos encontrados… Sin GPU, la primera palabra puede tardar hasta un minuto."
+                : "Buscando en los documentos…"}
           </p>
         )}
         {live.text && (

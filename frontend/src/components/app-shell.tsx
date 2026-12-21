@@ -27,27 +27,36 @@ import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; show: boolean };
 
-
 function OrganizationSwitcher({ id }: { id: string }) {
   const { organization, organizations, select } = useActiveOrganization();
   return (
     <div className="grid gap-2 rounded-xl border bg-card p-3">
-      <label htmlFor={id} className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+      <label
+        htmlFor={organizations.length > 1 ? id : undefined}
+        className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground"
+      >
         <Building2 className="size-3.5" />
         Organización
       </label>
-      <NativeSelect
-        id={id}
-        className="w-full font-medium"
-        value={organization?.id ?? ""}
-        onChange={(event) => select(event.target.value)}
-      >
-        {organizations.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
-      </NativeSelect>
+      {organizations.length > 1 ? (
+        <NativeSelect
+          id={id}
+          className="w-full font-medium"
+          value={organization?.id ?? ""}
+          onChange={(event) => select(event.target.value)}
+        >
+          {organizations.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </NativeSelect>
+      ) : (
+        // Only one: a select with a single option is a control that does nothing.
+        <p id={id} className="truncate text-sm font-medium" title={organization?.name}>
+          {organization?.name}
+        </p>
+      )}
       {organization && <RoleBadge role={organization.role} />}
     </div>
   );
@@ -81,12 +90,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user, logout } = useAuth();
   const { organization } = useActiveOrganization();
+  // The shared demo account can only read and ask: hide what the server would refuse anyway.
+  const isDemo = organization?.slug === DEMO_SLUG;
 
   const items: NavItem[] = [
     { href: "/documents", label: "Documentos", icon: FileText, show: true },
     { href: "/ask", label: "Preguntar", icon: MessageSquare, show: true },
     { href: "/search", label: "Búsqueda", icon: Search, show: true },
-    { href: "/members", label: "Miembros", icon: Users, show: true },
+    { href: "/members", label: "Miembros", icon: Users, show: !isDemo },
     {
       href: "/invitations",
       label: "Invitaciones",
@@ -99,7 +110,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       icon: BarChart3,
       show: organization ? canViewAnalytics(organization.role) : false,
     },
-    { href: "/organizations/new", label: "Nueva organización", icon: Plus, show: true },
+    { href: "/organizations/new", label: "Nueva organización", icon: Plus, show: !isDemo },
   ];
 
   async function signOut() {
@@ -148,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="mb-6 lg:hidden">
             <OrganizationSwitcher id="organization-mobile" />
           </div>
-          {organization?.slug === DEMO_SLUG && <DemoNotice />}
+          {isDemo && <DemoNotice />}
           {children}
         </main>
       </div>
