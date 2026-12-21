@@ -33,6 +33,8 @@ type MessageRead = Schemas["MessageRead"];
 
 type Live = {
   question: string;
+  /** Id of the saved question, from the "message" event: it pairs this answer with its saved copy. */
+  questionId: string | null;
   text: string;
   citations: Citation[];
   queuePosition: number | null;
@@ -42,6 +44,7 @@ type Live = {
 };
 
 const EMPTY_LIVE: Omit<Live, "question"> = {
+  questionId: null,
   text: "",
   citations: [],
   queuePosition: null,
@@ -53,7 +56,7 @@ const EMPTY_LIVE: Omit<Live, "question"> = {
 export function applyEvent(live: Live, event: ChatEvent): Live {
   switch (event.event) {
     case "message":
-      return live;
+      return { ...live, questionId: event.data.question_id };
     case "queued":
       return { ...live, queuePosition: event.data.position };
     case "token":
@@ -183,10 +186,7 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
   }
 
   const messages = conversationId ? (detail.data?.messages ?? []) : [];
-  const turns = pairUp(messages);
-  // While the answer is drawn live, its saved copy (question + empty "streaming" answer) is hidden.
-  const last = turns.at(-1);
-  if (live && last && (last.answer === null || last.answer.status === "streaming")) turns.pop();
+  const { turns, showLive } = visibleTurns(pairUp(messages), live);
 
   return (
     <div className="grid min-w-0 gap-6">
@@ -224,7 +224,7 @@ export function Chat({ organizationId, conversationId }: { organizationId: strin
         />
       ))}
 
-      {live && <LiveAnswer live={live} onOpenSource={setSource} />}
+      {live && showLive && <LiveAnswer live={live} onOpenSource={setSource} />}
 
       <form
         className="sticky bottom-4 flex flex-wrap gap-3 rounded-2xl border bg-background/95 p-3 shadow-sm backdrop-blur"
@@ -292,6 +292,31 @@ export function pairUp(messages: MessageRead[]): TurnData[] {
     else if (last) last.answer = message;
   }
   return turns;
+}
+
+/**
+ * The live answer and its saved copy are the same turn: only one is shown. While the saved copy is
+ * unfinished (no answer yet, or "streaming"), the live one is drawn instead; once the saved copy is
+ * final, it replaces the live one, so the turn never appears twice while the history reloads.
+ * A failed live answer stays: it carries the error message.
+ */
+export function visibleTurns(
+  turns: TurnData[],
+  live: Pick<Live, "questionId" | "status"> | null,
+): { turns: TurnData[]; showLive: boolean } {
+  if (!live) return { turns, showLive: false };
+  const pending = (turn: TurnData) => turn.answer === null || turn.answer.status === "streaming";
+  // Without the id yet (before the "message" event), an unfinished last turn is the live one.
+  const last = turns.at(-1);
+  const copy =
+    live.questionId !== null
+      ? turns.find((turn) => turn.question.id === live.questionId)
+      : last && pending(last)
+        ? last
+        : undefined;
+  if (!copy) return { turns, showLive: true };
+  if (!pending(copy) && live.status !== "failed") return { turns, showLive: false };
+  return { turns: turns.filter((turn) => turn !== copy), showLive: true };
 }
 
 const STATUS_NOTES: Record<string, string> = {
