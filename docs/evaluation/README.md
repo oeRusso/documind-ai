@@ -44,3 +44,26 @@ agregó al informe la métrica **«en contexto»**: si el fragmento correcto lle
 las búsquedas con términos exactos («art. 245», «artículo 172») siguen saliendo primeras, que es
 para lo que está la búsqueda por palabras. Con 0,02 empieza a empeorar (q035 sale del top 5).
 El umbral de «no encontré» no cambia: usa la similitud por significado.
+
+### Tiempo hasta la primera palabra en el VPS (2026-12-21)
+
+**Problema** (uso real): la primera palabra tardó entre 16 s y 246 s. Objetivo pedido: 20–30 s.
+
+**Qué se midió:**
+
+- Cada pregunta le manda al modelo unos **1.900 tokens** (reglas ≈ 284, contexto hasta 1.500, la
+  pregunta y las etiquetas). El VPS los lee a ≈ 26 tokens/s: **≈ 70 s antes de la primera palabra**
+  en una pregunta nueva. Es la causa principal; los casos de más de 2 minutos suman la espera en la
+  cola (una respuesta por vez) o un modelo que se descargó por inactividad (`ollama ps` vacío).
+- **Hilos:** el VPS tiene 4 núcleos y Ollama una cuota de 3 CPU, pero usaba 4 hilos. Con la misma
+  cuota en la PC, 1.987 tokens de prompt: 4 hilos ≈ 46 tok/s, **3 hilos ≈ 49 tok/s (+8 %)**,
+  2 hilos ≈ 34 tok/s. Se fija `LLM_NUM_THREAD=3` en producción.
+- **Contexto más chico:** «en contexto» baja de 0,859 (1.500 tokens) a 0,746 (1.000) y 0,704
+  (700): se pierde lo ganado con el peso de las palabras. **Descartado.**
+
+**Conclusión:** con `llama3.2:3b` en 3 CPU sin GPU, 20–30 s para una pregunta nueva no es
+alcanzable sin cambiar algo que cuesta calidad o RAM. Opciones, para decidir con medición:
+un modelo de 1B (lee el prompt unas 2–3 veces más rápido; hay que repetir `eval_answers`), o dejar
+el modelo siempre cargado (`LLM_KEEP_ALIVE=-1`: evita la carga en frío, pero ocupa ≈ 4 GB fijos
+del VPS compartido). El campo `tail_ms` del log `answer_generated` mide además la espera entre la
+última palabra y el final.

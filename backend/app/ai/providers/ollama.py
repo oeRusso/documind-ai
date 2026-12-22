@@ -74,6 +74,7 @@ class OllamaLLMProvider:
         *,
         keep_alive: str = "30m",
         context_window: int = 4096,
+        num_threads: int | None = None,
         timeout_seconds: float = 300.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
@@ -81,6 +82,7 @@ class OllamaLLMProvider:
         self._model = model
         self._keep_alive = keep_alive
         self._context_window = context_window
+        self._num_threads = num_threads
         # Connecting must be fast; reading can wait (a CPU model may think before the first token).
         self._timeout = httpx.Timeout(timeout_seconds, connect=10.0)
         self._transport = transport
@@ -88,6 +90,17 @@ class OllamaLLMProvider:
     @property
     def model(self) -> str:
         return self._model
+
+    def _runner_options(self) -> dict[str, int]:
+        """Options that shape the loaded model. They must be the same in every request: a
+        different context size or thread count makes Ollama load the model again."""
+        options = {"num_ctx": self._context_window}
+        if self._num_threads:
+            # One thread per CPU of the container's quota: with more threads than CPUs, the
+            # quota pauses one and the rest wait for it at every step (measured: +8 % with 3/3
+            # against 4 threads on 3 CPUs; docs/evaluation/README.md).
+            options["num_thread"] = self._num_threads
+        return options
 
     async def stream(
         self,
@@ -104,7 +117,7 @@ class OllamaLLMProvider:
             "options": {
                 "temperature": temperature,
                 "num_predict": max_tokens,
-                "num_ctx": self._context_window,
+                **self._runner_options(),
             },
         }
         try:
@@ -140,8 +153,8 @@ class OllamaLLMProvider:
                         "model": self._model,
                         "messages": [],
                         "keep_alive": self._keep_alive,
-                        # Same context size as the answers: a different one reloads the model.
-                        "options": {"num_ctx": self._context_window},
+                        # Same runner options as the answers: different ones reload the model.
+                        "options": self._runner_options(),
                     },
                 )
                 response.raise_for_status()

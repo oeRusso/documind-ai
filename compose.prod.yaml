@@ -48,6 +48,8 @@ x-backend: &backend
     EMBEDDING_MODEL: bge-m3
     LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
     LLM_KEEP_ALIVE: ${LLM_KEEP_ALIVE:-30m}
+    # Same as the Ollama container's `cpus` below: one thread per CPU of its quota.
+    LLM_NUM_THREAD: ${LLM_NUM_THREAD:-3}
     LLM_MAX_CONCURRENCY: "1"
     RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.5}
     RAG_CONTEXT_TOKENS: ${RAG_CONTEXT_TOKENS:-1500}
