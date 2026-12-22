@@ -199,8 +199,9 @@ Leerla antes de cualquier tarea de deploy (etapas 0, 3 y 11). Resumen:
   la respuesta; búsqueda híbrida ponderada `SEARCH_TEXT_WEIGHT=0.05` (ADR 0016); respuestas
   `interrupted` vs `stopped` con endpoint `.../stop`, Reintentar y migración 0009; `LLM_NUM_THREAD=3`
   en producción; `tail_ms` en el log de respuestas. Documentación del proyecto en `documentacion/`.
-  Latencia en el VPS: la causa es el largo del prompt (≈ 1.900 tokens a ≈ 26 tok/s); un modelo de 1B o
-  `LLM_KEEP_ALIVE=-1` quedan a decisión de Esteban (`docs/evaluation/README.md`).
+  Latencia en el VPS: la causa es el largo del prompt (≈ 1.900 tokens a ≈ 26 tok/s). Modelos de 1B y
+  cuantización q4_0 medidos y descartados; en producción el modelo queda siempre cargado
+  (`LLM_KEEP_ALIVE=-1m`; `-1` sin unidad lo rechaza la configuración) (`docs/evaluation/README.md`).
   Ojo: `eval_answers` y pytest usan la misma base de tests; no correrlos a la vez (pytest la vacía).
 Regla general: la etapa actual es la de **número más bajo** que no está marcada como terminada en
 `docs/etapas/`, **salvo las etapas 0 y 3**, que quedan para el final.

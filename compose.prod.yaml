@@ -47,7 +47,9 @@ x-backend: &backend
     OLLAMA_URL: http://ollama:11434
     EMBEDDING_MODEL: bge-m3
     LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
-    LLM_KEEP_ALIVE: ${LLM_KEEP_ALIVE:-30m}
+    # Always loaded (2.6 GB): loading it again after a quiet spell added a minute or more to
+    # the first answer on the VPS. To free that RAM, set LLM_KEEP_ALIVE=30m in .env.
+    LLM_KEEP_ALIVE: ${LLM_KEEP_ALIVE:--1m}
     # Same as the Ollama container's `cpus` below: one thread per CPU of its quota.
     LLM_NUM_THREAD: ${LLM_NUM_THREAD:-3}
     LLM_MAX_CONCURRENCY: "1"

@@ -68,7 +68,7 @@ de ejemplo; el `.env` real nunca se sube al repositorio).
 | Correo | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `MAIL_FROM` |
 | Documentos | `STORAGE_PATH`, `MAX_UPLOAD_MB` (25), `MAX_UPLOAD_PAGES` (500), `DOCUMENT_PURGE_DAYS` (30) |
 | Cola | `CELERY_BROKER_URL` |
-| IA | `OLLAMA_URL`, `EMBEDDING_MODEL` (`bge-m3`), `LLM_MODEL` (`llama3.2:3b`), `LLM_KEEP_ALIVE` (30m), `LLM_MAX_CONCURRENCY` (1), `LLM_NUM_THREAD` (producción: 3) |
+| IA | `OLLAMA_URL`, `EMBEDDING_MODEL` (`bge-m3`), `LLM_MODEL` (`llama3.2:3b`), `LLM_KEEP_ALIVE` (30m; producción: -1m, siempre cargado), `LLM_MAX_CONCURRENCY` (1), `LLM_NUM_THREAD` (producción: 3) |
 | Respuestas y búsqueda | `RAG_MIN_SCORE` (0,5), `RAG_CONTEXT_TOKENS` (1500), `RAG_MAX_ANSWER_TOKENS` (512), `SEARCH_TEXT_WEIGHT` (0,05) |
 | Operación | `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_ALERT_EMAIL`, `RESTIC_PASSWORD` |
 | Demo | `DEMO_PASSWORD` |

@@ -69,9 +69,26 @@ El umbral de «no encontré» no cambia: usa la similitud por significado.
 - **Contexto más chico:** «en contexto» baja de 0,859 (1.500 tokens) a 0,746 (1.000) y 0,704
   (700): se pierde lo ganado con el peso de las palabras. **Descartado.**
 
-**Conclusión:** con `llama3.2:3b` en 3 CPU sin GPU, 20–30 s para una pregunta nueva no es
-alcanzable sin cambiar algo que cuesta calidad o RAM. Opciones, para decidir con medición:
-un modelo de 1B (lee el prompt unas 2–3 veces más rápido; hay que repetir `eval_answers`), o dejar
-el modelo siempre cargado (`LLM_KEEP_ALIVE=-1`: evita la carga en frío, pero ocupa ≈ 4 GB fijos
-del VPS compartido). El campo `tail_ms` del log `answer_generated` mide además la espera entre la
-última palabra y el final.
+- **Modelos más chicos** (`answers-2026-12-22-small-models.md`, mismas 24 + 11 preguntas):
+
+  | Modelo | respondió | página correcta | «no encontré» bien | 1.ª palabra p50 (PC) |
+  |---|---|---|---|---|
+  | `llama3.2:3b` (actual) | 23/24 | 18/24 | 11/11 | 17,4 s |
+  | `llama3.2:1b` | 22/24 | 12/24 | 7/11 | 12,4 s |
+  | `qwen2.5:1.5b` | 23/24 | 2/24 | 9/11 | 12,2 s |
+  | `gemma3:1b` | 14/24 | 3/24 | 8/11 | 11,2 s |
+
+  El de 1B inventa respuestas a 4 de las 11 preguntas que no están en los documentos y cita la
+  página correcta en la mitad de casos. **Descartados.**
+- **Otra cuantización del mismo 3B** (`llama3.2:3b-instruct-q4_0`, 3 CPU, 3 hilos, 1.987 tokens):
+  29 tok/s contra 34 tok/s de la actual (Q4_K_M). **Descartada.**
+- **La parte fija del prompt** (las reglas) va primero, así que Ollama ya la reutiliza de una
+  pregunta a la otra: no hay nada que ganar ahí.
+
+**Decisión (2026-12-22):** se mantiene `llama3.2:3b` y en producción queda **siempre cargado**
+(`LLM_KEEP_ALIVE=-1m`, 2,6 GB de los 4,4 GB del contenedor de Ollama). Quita la carga en frío, que
+sumaba un minuto o más a la primera pregunta después de 30 minutos sin uso. Ojo: Ollama no acepta
+`-1` sin unidad (falla cada respuesta); la configuración ahora lo rechaza al arrancar. Para liberar
+esa RAM: `LLM_KEEP_ALIVE=30m` en el `.env` del VPS. Una pregunta nueva sigue tardando ≈ 60 s hasta
+la primera palabra: el límite es la CPU del VPS sin GPU. El campo `tail_ms` del log
+`answer_generated` mide además la espera entre la última palabra y el final.

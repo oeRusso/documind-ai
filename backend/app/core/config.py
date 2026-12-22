@@ -81,7 +81,9 @@ class Settings(BaseSettings):
     # The language model that writes answers. Small (1-3B, quantized): the VPS is shared.
     llm_model: str = "llama3.2:3b"
     # How long Ollama keeps the model in RAM after the last answer (loading it takes seconds).
-    llm_keep_alive: str = "30m"
+    # A duration with its unit; negative means forever ("-1m"). Ollama rejects "-1" without a
+    # unit on every answer, so it is refused here, at startup.
+    llm_keep_alive: str = Field(default="30m", pattern=r"^-?\d+(ms|s|m|h)$")
     # Threads Ollama uses to answer. Empty: Ollama decides (one per core). With a CPU quota
     # (compose `cpus`), set it to that number: production has 4 cores and 3 CPUs for Ollama.
     llm_num_thread: int | None = Field(default=None, ge=1, le=64)
