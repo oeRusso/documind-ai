@@ -7,8 +7,8 @@ sin una métrica que la respalde.
 
 | Tipo | Dónde | Cantidad | Qué prueba |
 |---|---|---|---|
-| Unitarias (backend) | `backend/tests/unit` | 448 | Lógica pura sin base de datos: permisos por rol, fragmentación, fusión de rankings, validación de citas, elección del fragmento citado, filtro de salida, casos de uso con puertos falsos |
-| Integración (backend) | `backend/tests/integration` | 133 | API + PostgreSQL reales: login y renovación, upload completo, procesamiento, búsqueda, chat, conversaciones |
+| Unitarias (backend) | `backend/tests/unit` | 458 | Lógica pura sin base de datos: permisos por rol, fragmentación, fusión de rankings, validación de citas, elección del fragmento citado, filtro de salida, casos de uso con puertos falsos |
+| Integración (backend) | `backend/tests/integration` | 136 | API + PostgreSQL reales: login y renovación, upload completo, procesamiento, búsqueda, chat, conversaciones |
 | Seguridad (backend) | `backend/tests/security` | 44 | Una organización no ve datos de otra, **con y sin** el filtro del backend (RLS sola); archivos maliciosos; prompt injection |
 | Frontend | `frontend/src/**/*.test.ts(x)` | 74 | Funciones de la interfaz: lectura de eventos SSE, armado de turnos del chat, resaltado de citas, Markdown seguro, roles |
 
@@ -44,16 +44,21 @@ página), más preguntas sin respuesta en el corpus para medir la abstención.
 
 ### Búsqueda
 
-| Modo | recall@5 | MRR | p50 | p95 |
-|---|---|---|---|---|
-| Solo palabras | 0,618 | 0,425 | 6 ms | 8 ms |
-| Solo significado (`bge-m3`) | 0,912 | 0,771 | 76 ms | 83 ms |
-| **Híbrida (`bge-m3`)** | **0,912** | 0,712 | 82 ms | 95 ms |
+| Modo | recall@5 | MRR | En contexto | p50 | p95 |
+|---|---|---|---|---|---|
+| Solo palabras | 0,592 | 0,407 | 0,408 | 6 ms | 8 ms |
+| Solo significado (`bge-m3`) | 0,915 | 0,773 | 0,845 | 48 ms | 51 ms |
+| **Híbrida ponderada (`bge-m3`)** | **0,930** | **0,808** | **0,859** | 53 ms | 57 ms |
 
 - **recall@5**: en qué proporción de las preguntas el fragmento correcto aparece entre los 5
   primeros. **MRR**: qué tan arriba aparece (1 = siempre primero).
-- La híbrida iguala a la de significado en recall y es más robusta con términos exactos o números
-  de artículo: en esas preguntas su recall@5 es 1,000 contra 0,875 de la de significado. Informe: [retrieval-2026-11-11](../docs/evaluation/retrieval-2026-11-11.md).
+- **En contexto**: en qué proporción el fragmento correcto llega de verdad al modelo (entran unos 3).
+  Si no llega, el chat responde "no encontré evidencia" aunque el documento tenga la respuesta.
+- La híbrida combina las dos búsquedas con **pesos**: el significado pesa 1 y las palabras 0,05.
+  Con pesos iguales (la versión anterior) la híbrida tenía recall@5 0,901, MRR 0,703 y en contexto
+  0,746: palabras comunes como "empresa" o "pagar" tapaban una paráfrasis. El ajuste se eligió
+  midiendo seis pesos ([ADR 0016](../docs/decisions/0016-busqueda-hibrida-ponderada.md)).
+  Informe: [retrieval-2026-12-21](../docs/evaluation/retrieval-2026-12-21.md), 82 preguntas.
 
 ### Respuestas (`llama3.2:3b`, en CPU)
 
@@ -94,11 +99,11 @@ corrigen con su prueba:
 | 21/12/2026 | Con un título largo, el historial se montaba sobre el chat | Corregido y desplegado |
 | 21/12/2026 | Al terminar una respuesta, se veía duplicada un instante | Corregido y desplegado |
 | 21/12/2026 | El "fragmento citado" mostraba el principio del fragmento (art. 102 bis) en vez del artículo que respalda la respuesta (art. 5°) | Corregido: se eligen las oraciones que respaldan la respuesta y el visor abre su página |
-| 21/12/2026 | Una pregunta con palabras distintas a las de la ley ("internet y luz" frente a "compensación de gastos de conectividad") no encuentra el artículo | En análisis, con medición en el dataset |
-| 21/12/2026 | El tiempo hasta la primera palabra es muy variable (16 s a 246 s) | En análisis |
-| 21/12/2026 | Una respuesta cortada al cerrar la pestaña figura como "Detuviste la respuesta" | Pendiente |
-| 21/12/2026 | "Detener" sigue visible unos segundos después de terminar el texto | Pendiente |
-| 21/12/2026 | Revisar el diseño de `/ask` en pantallas de 1280 y 1366 px | Pendiente |
+| 21/12/2026 | Una pregunta con palabras distintas a las de la ley ("internet y luz" frente a "compensación de gastos de conectividad") no encuentra el artículo | Corregido: búsqueda híbrida ponderada, medida en el dataset (ADR 0016) |
+| 21/12/2026 | El tiempo hasta la primera palabra es muy variable (16 s a 246 s) | Medido: la causa principal es el largo del prompt (≈ 1.900 tokens a ≈ 26 tokens/s en el VPS). Se ajustaron los hilos de Ollama (+8 %); bajar más el tiempo exige un modelo más chico o tener el modelo siempre cargado, a decidir |
+| 21/12/2026 | Una respuesta cortada al cerrar la pestaña figura como "Detuviste la respuesta" | Corregido: estado "interrumpida" con botón Reintentar; "Detener" avisa al servidor |
+| 21/12/2026 | "Detener" sigue visible unos segundos después de terminar el texto | Mitigado: aviso "Terminando la respuesta…"; el log mide esa espera (`tail_ms`) para encontrar la causa en producción |
+| 21/12/2026 | Revisar el diseño de `/ask` en pantallas de 1280 y 1366 px | Revisado: sin superposición ni desplazamiento horizontal en los dos anchos |
 
 ## 7.5 Métricas en producción
 

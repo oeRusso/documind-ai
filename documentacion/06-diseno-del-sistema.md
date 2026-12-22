@@ -356,7 +356,7 @@ que se omiten para no repetir.
 | `slug` | Texto (63) | Nombre corto y único de la organización, para URLs |
 | `status` (documents) | Texto (16) | `pending`, `processing`, `ready`, `failed` |
 | `status` (processing_jobs) | Texto (16) | `pending`, `extracting`, `ocr`, `chunking`, `embedding`, `ready`, `failed` |
-| `status` (messages) | Texto (16) | `streaming`, `complete`, `stopped`, `failed` |
+| `status` (messages) | Texto (16) | `streaming`, `complete`, `stopped`, `interrupted`, `failed` |
 | `token_hash` | Texto (64) | SHA-256 del token; el token en claro nunca se guarda |
 | `tsv` | tsvector | Texto del fragmento normalizado con el diccionario español |
 
@@ -438,7 +438,7 @@ sequenceDiagram
     A-->>W: event: message (ids, la pregunta es el título)
     A->>O: embedding de la pregunta (+ la anterior si es seguimiento)
     A->>DB: búsqueda por vectores y por texto (filtradas por organización)
-    A->>A: fusión RRF y umbral de similitud
+    A->>A: fusión RRF ponderada y umbral de similitud
     alt sin evidencia
         A-->>W: token "No encontré evidencia..." + done(no_evidence)
     else con evidencia
@@ -501,10 +501,13 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> streaming: empieza a generarse
     streaming --> complete: terminó
-    streaming --> stopped: la persona la detuvo<br/>o se cortó la conexión
+    streaming --> stopped: la persona apretó Detener
+    streaming --> interrupted: se cortó la conexión<br/>(pestaña cerrada, red)
+    interrupted --> stopped: llega el aviso de Detener
     streaming --> failed: falló el modelo
     complete --> [*]
     stopped --> [*]
+    interrupted --> [*]
     failed --> [*]
 ```
 

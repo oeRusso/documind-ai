@@ -40,9 +40,11 @@ agregó al informe la métrica **«en contexto»**: si el fragmento correcto lle
 | **[0,05](retrieval-2026-12-21.md) (elegido)** | **0,930** | **0,808** | **0,859** | 1 / 1 / 2 |
 | [0,02](retrieval-2026-12-21-textweight0.02.md) | 0,915 | 0,813 | 0,859 | 1 / 1 / 2 |
 
-**Decisión:** `SEARCH_TEXT_WEIGHT=0.05`. Mejora todas las métricas y no solo las preguntas nuevas;
-las búsquedas con términos exactos («art. 245», «artículo 172») siguen saliendo primeras, que es
-para lo que está la búsqueda por palabras. Con 0,02 empieza a empeorar (q035 sale del top 5).
+**Decisión:** `SEARCH_TEXT_WEIGHT=0.05`. Mejora las métricas generales y no solo las preguntas
+nuevas; las búsquedas con términos exactos («art. 245», «art 92 bis») siguen saliendo primeras y
+«artículo 172» sube del 4.º al 1.º. **Costo:** la sigla «ILT prestación mensual» (q075) baja del
+5.º al 7.º: el recall@5 por términos exactos pasa de 1,000 a 0,875 (8 preguntas). Con 0,02 empieza
+a empeorar (q035 sale del top 5). ADR 0016.
 El umbral de «no encontré» no cambia: usa la similitud por significado.
 
 ### Tiempo hasta la primera palabra en el VPS (2026-12-21)

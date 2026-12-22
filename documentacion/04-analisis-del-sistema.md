@@ -146,7 +146,7 @@ menor a X" significa que el 95 % de las veces tarda X o menos (el promedio escon
 | RNF-08 | Rendimiento (primera palabra) | Objetivo: primera palabra en menos de 20–30 s de forma consistente | En la PC: p50 = 16,8 s. En el VPS sin GPU: ~15 s con el modelo cargado y hasta ~1 min o más en frío (en mejora) |
 | RNF-09 | Calidad de respuestas | Abstenerse cuando no hay evidencia; citas inválidas = 0 | Abstención 11/11; 0 citas inválidas |
 | RNF-10 | Disponibilidad | Copias de seguridad diarias cifradas; volver a la versión anterior en segundos | restic (7 diarias, 4 semanales); `rollback.sh` |
-| RNF-11 | Mantenibilidad | Linters, tipos estrictos y tests en cada cambio; cada decisión con su ADR | CI en GitHub Actions; 14 ADR |
+| RNF-11 | Mantenibilidad | Linters, tipos estrictos y tests en cada cambio; cada decisión con su ADR | CI en GitHub Actions; 15 ADR |
 | RNF-12 | Usabilidad | Interfaz en español, sin capacitación: un chat con fuentes | Demo pública usada sin instrucciones |
 | RNF-13 | Costo | Costo adicional de operación cero | Ver factibilidad económica |
 | RNF-14 | Portabilidad | Corre igual en la PC (Podman) y en el servidor (Docker) | `compose.yaml` y `compose.prod.yaml` |

@@ -37,6 +37,7 @@ interactiva está en `/docs` del servidor de la API.
 | GET / PATCH / DELETE | `/conversations/{id}` | Ver / renombrar / borrar una conversación |
 | POST | `/conversations/{id}/messages` | Preguntar en una conversación (SSE) |
 | PUT | `/conversations/{id}/messages/{message_id}/feedback` | Valorar una respuesta |
+| POST | `/conversations/{id}/messages/{message_id}/stop` | Marcar que la persona detuvo la respuesta |
 | GET | `/analytics/overview` | Analíticas de la organización |
 
 Los endpoints de una organización reciben cuál con la cabecera `X-Organization-Id`; el backend
@@ -67,8 +68,8 @@ de ejemplo; el `.env` real nunca se sube al repositorio).
 | Correo | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS`, `MAIL_FROM` |
 | Documentos | `STORAGE_PATH`, `MAX_UPLOAD_MB` (25), `MAX_UPLOAD_PAGES` (500), `DOCUMENT_PURGE_DAYS` (30) |
 | Cola | `CELERY_BROKER_URL` |
-| IA | `OLLAMA_URL`, `EMBEDDING_MODEL` (`bge-m3`), `LLM_MODEL` (`llama3.2:3b`), `LLM_KEEP_ALIVE` (30m), `LLM_MAX_CONCURRENCY` (1) |
-| Respuestas | `RAG_MIN_SCORE` (0,5), `RAG_CONTEXT_TOKENS` (1500), `RAG_MAX_ANSWER_TOKENS` (512) |
+| IA | `OLLAMA_URL`, `EMBEDDING_MODEL` (`bge-m3`), `LLM_MODEL` (`llama3.2:3b`), `LLM_KEEP_ALIVE` (30m), `LLM_MAX_CONCURRENCY` (1), `LLM_NUM_THREAD` (producción: 3) |
+| Respuestas y búsqueda | `RAG_MIN_SCORE` (0,5), `RAG_CONTEXT_TOKENS` (1500), `RAG_MAX_ANSWER_TOKENS` (512), `SEARCH_TEXT_WEIGHT` (0,05) |
 | Operación | `GRAFANA_ADMIN_PASSWORD`, `GRAFANA_ALERT_EMAIL`, `RESTIC_PASSWORD` |
 | Demo | `DEMO_PASSWORD` |
 
@@ -82,7 +83,7 @@ de ejemplo; el `.env` real nunca se sube al repositorio).
 | **LLM** | Modelo de lenguaje: el programa que redacta las respuestas | Un redactor que solo escribe con lo que le dan |
 | **RAG** | Recuperar los fragmentos relevantes y después generar la respuesta con ellos | Buscar en la biblioteca antes de responder |
 | **Búsqueda híbrida** | Buscar a la vez por significado y por palabras, y combinar los resultados | Preguntar a dos bibliotecarios y juntar sus listas |
-| **RRF** | Reciprocal Rank Fusion: combina rankings premiando lo que aparece arriba en cualquiera de ellos | Un promedio de posiciones |
+| **RRF** | Reciprocal Rank Fusion: combina rankings premiando lo que aparece arriba en cualquiera de ellos; cada ranking puede tener su peso | Un promedio de posiciones |
 | **OCR** | Reconocer texto en una imagen (una página escaneada) | Pasar a máquina un documento en papel |
 | **Prompt injection** | Texto en un documento que intenta darle órdenes a la IA | Una nota falsa escondida en un expediente |
 | **SSE** | Server-Sent Events: el servidor manda datos de a poco por una misma conexión | Un dictado palabra por palabra |

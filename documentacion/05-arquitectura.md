@@ -304,3 +304,4 @@ Un ADR es un documento corto que registra una decisión de arquitectura y por qu
 | 0013 | Operación sin nube (deploy en el VPS, backups con restic) |
 | 0014 | Demo pública |
 | 0015 | Historial de la demo privado por visitante |
+| 0016 | Búsqueda híbrida ponderada (las palabras pesan menos que el significado) |
