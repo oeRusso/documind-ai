@@ -14,15 +14,15 @@ artificial local.
 
 ## Autor
 
-El sistema lo desarrolla un solo autor, **Esteban Russo**, programador con experiencia en PHP
-(Dolibarr), JavaScript y Next.js, que usa el proyecto para aprender Python, inteligencia artificial
-aplicada y DevOps, y como pieza de portfolio profesional.
+El sistema lo desarrolla un solo autor, **Esteban Russo**, Analista de Sistemas y desarrollador
+de software con experiencia en PHP (Dolibarr), JavaScript y Next.js. Es un proyecto personal,
+sin institución ni cátedra de por medio: lo usa para profundizar en Python, inteligencia
+artificial aplicada y DevOps, y como pieza de su portfolio profesional.
 
 | Dato | Valor |
 |---|---|
-| Carrera / institución | [completar] |
-| Cátedra | [completar] |
-| Docentes | [completar] |
+| Autor | Esteban Russo — Analista de Sistemas · Desarrollador de software |
+| Tipo de proyecto | Personal, de portfolio profesional |
 | Repositorio | <https://github.com/oeRusso/documind-ai> (público, licencia AGPL-3.0) |
 | Sistema en producción | <https://documind.esteban-russo.com> |
 | Inicio del desarrollo | 5 de noviembre de 2026 |

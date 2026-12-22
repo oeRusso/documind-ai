@@ -129,8 +129,8 @@ La regla del proyecto es **costo adicional cero**: solo software libre y planes 
 
 | Concepto | Herramienta | Costo adicional |
 |---|---|---|
-| Servidor | VPS Contabo (ya pago, compartido con otros proyectos) | $0 (costo existente: [completar]) |
-| Dominio y DNS | Cloudflare, plan Free (dominio ya pago) | $0 (costo existente: [completar]) |
+| Servidor | VPS Contabo (ya pago, compartido con otros proyectos) | $0 (recurso que ya existía) |
+| Dominio y DNS | Cloudflare, plan Free (dominio ya pago) | $0 (recurso que ya existía) |
 | Publicación HTTPS | Cloudflare Tunnel | $0 |
 | Modelos de IA | Ollama + `bge-m3` (MIT) + `llama3.2:3b` (Llama 3.2 Community License) | $0, sin costo por pregunta |
 | Base de datos, cola, proxy | PostgreSQL, pgvector, Valkey, Caddy | $0 |

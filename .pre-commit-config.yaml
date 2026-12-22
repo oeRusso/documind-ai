@@ -11,6 +11,8 @@ repos:
       - id: check-toml
       - id: check-added-large-files
         args: [--maxkb=1024]
+        # The project documentation PDF carries its screenshots (~2.7 MB): generated on purpose.
+        exclude: ^documentacion/DocuMind-AI-Documentacion\.pdf$
       - id: check-merge-conflict
 
   - repo: https://github.com/Yelp/detect-secrets

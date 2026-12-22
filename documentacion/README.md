@@ -1,7 +1,7 @@
 # DocuMind AI — Documentación del proyecto
 
-Documentación formal del sistema, con la estructura de una carpeta de proyecto de **Analista de
-Sistemas** (identificación, marco general, investigación preliminar, análisis, diseño y anexos).
+Documentación formal del sistema, con la estructura clásica de una carpeta de proyecto de
+**análisis de sistemas** (identificación, marco general, investigación preliminar, análisis, diseño y anexos).
 La parte de arquitectura sigue la guía *Arquitectura de software desde cero* (monolito modular,
 capas, arquitectura hexagonal, acoplamiento y cohesión, percentiles).
 
@@ -12,6 +12,17 @@ la enlaza cuando hace falta el detalle.
 > Los diagramas están en [Mermaid](https://mermaid.js.org/): GitHub y la mayoría de los editores
 > de Markdown los dibujan solos. Los datos (modelos, endpoints, estados, métricas) salen del
 > código y de los informes del repositorio al 21/12/2026.
+
+## Versión en PDF
+
+Todo el documento, con portada, índice y diagramas dibujados, está en
+[`DocuMind-AI-Documentacion.pdf`](DocuMind-AI-Documentacion.pdf). Después de cambiar un capítulo se
+vuelve a generar (necesita `google-chrome` y `npm`):
+
+```bash
+cd backend && uv run --no-project --with markdown-it-py --with websockets \
+    python ../documentacion/generar_pdf.py
+```
 
 ## Índice
 

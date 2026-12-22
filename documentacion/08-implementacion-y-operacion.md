@@ -42,7 +42,7 @@ flowchart LR
   Antes compara las migraciones y frena si la versión vieja espera un esquema más viejo.
 - Las migraciones que cambian algo existente se hacen en dos pasos (primero agregar, después
   quitar en otra versión), para que el rollback siempre sea posible.
-- Último despliegue: 21/12/2026, versión `1fd093f` (2 min 34 s, con la migración 0008).
+- Último despliegue: 22/12/2026, versión `9a5bbca` (con la migración 0009).
 
 ## 8.4 Seguridad de la operación
 
@@ -63,7 +63,9 @@ flowchart LR
 
 Con **restic**, cifrado. La PC descarga la copia cifrada por `rsync` (sin nube). La restauración
 completa en un entorno vacío se probó el 15/11/2026: mismos documentos, mismos SHA-256, mismas
-conversaciones, mismos fragmentos y RLS activo.
+conversaciones, mismos fragmentos y RLS activo. En producción el backup corre todos los días a las 4:15 (hora del servidor)
+desde el 22/12/2026; cada corrida verifica la integridad del repositorio (`restic check`) y deja su
+registro en `~/documind-backups/backup.log`.
 
 ## 8.6 Monitoreo y mantenimiento
 
