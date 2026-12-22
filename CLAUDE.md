@@ -195,7 +195,7 @@ Leerla antes de cualquier tarea de deploy (etapas 0, 3 y 11). Resumen:
   Mejoras posteriores (historial privado en la demo, ADR 0015; chat sin pantalla en blanco ni respuestas
   duplicadas; historial que no se monta sobre el chat) desplegadas el 2026-12-21 (PRs #23 y #24).
   Pendientes: cuenta de Esteban, cron del backup, tags, simulacros en el VPS.
-- **Mejoras del 2026-12-21 (en `development`, sin desplegar):** fragmento citado = oraciones que respaldan
+- **Mejoras del 2026-12-21 (desplegadas el 2026-12-22, PR #25, versión `9a5bbca9cf29`):** fragmento citado = oraciones que respaldan
   la respuesta; búsqueda híbrida ponderada `SEARCH_TEXT_WEIGHT=0.05` (ADR 0016); respuestas
   `interrupted` vs `stopped` con endpoint `.../stop`, Reintentar y migración 0009; `LLM_NUM_THREAD=3`
   en producción; `tail_ms` en el log de respuestas. Documentación del proyecto en `documentacion/`.
