@@ -81,7 +81,12 @@ class Settings(BaseSettings):
     # The language model that writes answers. Small (1-3B, quantized): the VPS is shared.
     llm_model: str = "llama3.2:3b"
     # How long Ollama keeps the model in RAM after the last answer (loading it takes seconds).
-    llm_keep_alive: str = "30m"
+    # A duration with its unit; negative means forever ("-1m"). Ollama rejects "-1" without a
+    # unit on every answer, so it is refused here, at startup.
+    llm_keep_alive: str = Field(default="30m", pattern=r"^-?\d+(ms|s|m|h)$")
+    # Threads Ollama uses to answer. Empty: Ollama decides (one per core). With a CPU quota
+    # (compose `cpus`), set it to that number: production has 4 cores and 3 CPUs for Ollama.
+    llm_num_thread: int | None = Field(default=None, ge=1, le=64)
     # Answers generated at the same time; the rest wait in line (CPU only, shared RAM).
     llm_max_concurrency: int = Field(default=1, ge=1, le=4)
     # Below this meaning similarity (cosine, 0..1) of the best chunk: "no encontré evidencia",
@@ -90,6 +95,10 @@ class Settings(BaseSettings):
     # Size of the context given to the model (small models answer better with short contexts).
     rag_context_tokens: int = Field(default=1500, ge=200, le=6000)
     rag_max_answer_tokens: int = Field(default=512, ge=64, le=2048)
+    # Weight of the words ranking in the hybrid search fusion (meaning weighs 1). 0.05 keeps
+    # exact terms ("art. 245") on top without letting common words bury a paraphrase.
+    # Chosen with the evaluation dataset: docs/evaluation/retrieval-2026-12-21.md.
+    search_text_weight: float = Field(default=0.05, gt=0.0, le=1.0)
     # Days of the analytics page start at midnight of this zone (stage 10).
     analytics_timezone: str = "America/Argentina/Buenos_Aires"
     chat_limit_per_user_per_minute: int = Field(default=10, ge=1)

@@ -88,3 +88,15 @@ def test_empty_smtp_values_mean_not_configured(offline_settings: Settings) -> No
 def test_an_empty_demo_password_turns_the_demo_off(offline_settings: Settings) -> None:
     settings = Settings.model_validate({**offline_settings.model_dump(), "demo_password": " "})
     assert settings.demo_password is None
+
+
+@pytest.mark.parametrize("value", ["30m", "-1m", "24h", "90s"])
+def test_keep_alive_accepts_durations(value: str) -> None:
+    assert make_settings(llm_keep_alive=value).llm_keep_alive == value
+
+
+@pytest.mark.parametrize("value", ["-1", "30", "forever", ""])
+def test_keep_alive_needs_a_unit(value: str) -> None:
+    # Ollama answers "missing unit in duration" to every question with these.
+    with pytest.raises(ValidationError, match="llm_keep_alive"):
+        make_settings(llm_keep_alive=value)

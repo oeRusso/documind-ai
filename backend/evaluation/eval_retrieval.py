@@ -47,7 +47,9 @@ from app.modules.ingestion.domain.chunking import Chunk, ChunkingOptions, chunk_
 from app.modules.ingestion.domain.ports import ChunkVectors
 from app.modules.ingestion.infrastructure.models import ChunkEmbeddingModel, DocumentChunkModel
 from app.modules.ingestion.infrastructure.sql_repository import SqlChunkRepository
+from app.modules.knowledge.application.answer_question import CANDIDATES as ANSWER_CANDIDATES
 from app.modules.knowledge.application.search_documents import SearchDocuments, SearchQuery
+from app.modules.knowledge.domain.context import build_context
 from app.modules.knowledge.domain.search import SearchMode
 from app.modules.knowledge.infrastructure.sql_search import SqlChunkSearch
 from app.modules.organizations.domain.membership import Membership
@@ -110,6 +112,18 @@ async def delete_organization(migrator: AsyncEngine, organization_id: UUID) -> N
 
 # Chunk size of this run (stage 9 experiment). None: the app's default (ChunkingOptions).
 CHUNK_TOKENS: int | None = None
+# Words weight in the hybrid fusion. None: the app's (SEARCH_TEXT_WEIGHT); a number: experiment.
+TEXT_WEIGHT: float | None = None
+
+
+def text_weight() -> float:
+    return TEXT_WEIGHT if TEXT_WEIGHT is not None else get_settings().search_text_weight
+
+
+def experiment_suffix() -> str:
+    """Experiments get their own report and results, so the committed run stays untouched."""
+    suffix = f"-chunks{CHUNK_TOKENS}" if CHUNK_TOKENS else ""
+    return suffix + (f"-textweight{TEXT_WEIGHT:g}" if TEXT_WEIGHT is not None else "")
 
 
 def chunking_options() -> ChunkingOptions:
@@ -228,6 +242,12 @@ class ModeResult:
     misses: list[str]
     # recall@5 and MRR per kind of question ("natural", "keywords").
     by_kind: dict[str, dict[str, float]]
+    # Share of questions whose relevant chunk reaches the model: the chat takes the first
+    # ANSWER_CANDIDATES hits and keeps those that fit RAG_CONTEXT_TOKENS (domain/context.py).
+    # Below that line the model never sees the answer and says "no encontré evidencia".
+    in_context: float
+    # Rank of the first relevant hit of each answerable question (None: not in the top 10).
+    ranks: dict[str, int | None]
 
 
 async def run_mode(
@@ -250,11 +270,15 @@ async def run_mode(
     top_answerable: list[float] = []
     top_unanswerable: list[float] = []
     misses = []
+    in_context: list[bool] = []
+    ranks_by_id: dict[str, int | None] = {}
+    budget = get_settings().rag_context_tokens
     for question in questions:
         async with AsyncSession(engine) as session, session.begin():
             await SqlTenantContext(session).set_organization(corpus.organization_id)
             started = time.perf_counter()
-            result = await SearchDocuments(SqlChunkSearch(session), provider).execute(
+            search = SearchDocuments(SqlChunkSearch(session), provider, text_weight=text_weight())
+            result = await search.execute(
                 SearchQuery(actor, question.question, mode=mode, limit=10)
             )
             latencies.append((time.perf_counter() - started) * 1000)
@@ -274,6 +298,16 @@ async def run_mode(
         ]
         rank = first_relevant_rank(relevant)
         ranks.append(rank)
+        ranks_by_id[question.id] = rank
+        sent = {
+            chunk_id
+            for source in build_context(
+                [hit.match for hit in result.hits[:ANSWER_CANDIDATES]], budget_tokens=budget
+            )
+            for chunk_id in source.chunk_ids
+        }
+        pairs = zip(relevant, result.hits, strict=True)
+        in_context.append(any(ok and hit.match.chunk_id in sent for ok, hit in pairs))
         ranks_by_kind.setdefault(question.kind, []).append(rank)
         if rank is None or rank > 5:
             misses.append(question.id)
@@ -305,6 +339,8 @@ async def run_mode(
             }
             for kind, kind_ranks in sorted(ranks_by_kind.items())
         },
+        in_context=round(sum(in_context) / len(in_context), 3) if in_context else 0.0,
+        ranks=ranks_by_id,
     )
 
 
@@ -314,7 +350,8 @@ def write_report(results: list[ModeResult], corpus: Corpus, questions: list[Ques
     chunks = sum(len(c) for c in corpus.chunks.values())
     lines = [
         f"# Evaluación de búsqueda — {today}"
-        + (f" (fragmentos de {CHUNK_TOKENS} tokens)" if CHUNK_TOKENS else ""),
+        + (f" (fragmentos de {CHUNK_TOKENS} tokens)" if CHUNK_TOKENS else "")
+        + (f" (peso de las palabras {TEXT_WEIGHT:g})" if TEXT_WEIGHT is not None else ""),
         "",
         "Generado por `uv run python -m evaluation.eval_retrieval` (etapa 6). No editar a mano.",
         "",
@@ -325,14 +362,20 @@ def write_report(results: list[ModeResult], corpus: Corpus, questions: list[Ques
         "- Latencia: búsqueda completa (incluye calcular el embedding de la pregunta), en la PC de "
         "desarrollo.",
         "",
-        "| Modo | recall@5 | recall@10 | MRR | p50 ms | p95 ms |",
-        "|---|---|---|---|---|---|",
+        "| Modo | recall@5 | recall@10 | MRR | en contexto | p50 ms | p95 ms |",
+        "|---|---|---|---|---|---|---|",
     ]
     for r in results:
         lines.append(
             f"| {r.name} | {r.recall_at_5:.3f} | {r.recall_at_10:.3f} | {r.mrr:.3f} "
-            f"| {r.latency_ms_p50:.0f} | {r.latency_ms_p95:.0f} |"
+            f"| {r.in_context:.3f} | {r.latency_ms_p50:.0f} | {r.latency_ms_p95:.0f} |"
         )
+    lines += [
+        "",
+        "«En contexto»: preguntas cuyo fragmento correcto llega al modelo (de los primeros "
+        f"{ANSWER_CANDIDATES} resultados, los que entran en RAG_CONTEXT_TOKENS). Si no llega, el "
+        "chat responde «no encontré evidencia» aunque el documento tenga la respuesta.",
+    ]
     kinds = sorted({kind for r in results for kind in r.by_kind})
     lines += ["", "Por tipo de pregunta (recall@5 / MRR):", ""]
     lines += ["| Modo | " + " | ".join(kinds) + " |", "|---|" + "---|" * len(kinds)]
@@ -366,8 +409,7 @@ def write_report(results: list[ModeResult], corpus: Corpus, questions: list[Ques
     for r in results:
         lines.append(f"- **{r.name}**: {', '.join(r.misses) or 'ninguna'}")
     REPORTS.mkdir(parents=True, exist_ok=True)
-    suffix = f"-chunks{CHUNK_TOKENS}" if CHUNK_TOKENS else ""
-    path = REPORTS / f"retrieval-{today}{suffix}.md"
+    path = REPORTS / f"retrieval-{today}{experiment_suffix()}.md"
     path.write_text("\n".join(lines) + "\n")
     return path
 
@@ -403,14 +445,12 @@ async def evaluate(models: list[str], text_only: bool) -> list[ModeResult]:
             )
             print(
                 f"{r.name:34} recall@5={r.recall_at_5:.3f} MRR={r.mrr:.3f} "
+                f"ctx={r.in_context:.3f} "
                 f"p95={r.latency_ms_p95:.0f}ms  {kinds}"
             )
         if not text_only:  # the committed results are always a full run
-            results_path = (
-                RESULTS.with_name(f"retrieval-chunks{CHUNK_TOKENS}.json")
-                if CHUNK_TOKENS
-                else RESULTS
-            )
+            suffix = experiment_suffix()
+            results_path = RESULTS.with_name(f"retrieval{suffix}.json") if suffix else RESULTS
             results_path.parent.mkdir(parents=True, exist_ok=True)
             results_path.write_text(
                 json.dumps([asdict(r) for r in results], ensure_ascii=False, indent=2) + "\n"
@@ -431,11 +471,16 @@ def main() -> None:
         "--min-text-recall", type=float, default=0.0, help="fail if text recall@5 is lower (CI)"
     )
     parser.add_argument(
+        "--text-weight", type=float, default=None, help="words weight in the fusion to try"
+    )
+    parser.add_argument(
         "--chunk-tokens", type=int, default=None, help="chunk size to try (default: the app's)"
     )
     args = parser.parse_args()
-    global CHUNK_TOKENS
+    global CHUNK_TOKENS, TEXT_WEIGHT
     CHUNK_TOKENS = args.chunk_tokens
+    if args.text_weight is not None:
+        TEXT_WEIGHT = args.text_weight
     results = asyncio.run(evaluate(args.models, args.text_only))
     if results[0].recall_at_5 < args.min_text_recall:
         raise SystemExit(f"text recall@5 {results[0].recall_at_5} < {args.min_text_recall}")

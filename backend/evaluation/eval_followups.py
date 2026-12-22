@@ -28,6 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engin
 from app.ai.evaluation.metrics import first_relevant_rank, mean_reciprocal_rank, recall_at_k
 from app.ai.providers.embeddings import embedding_model
 from app.ai.providers.ollama import OllamaEmbeddingProvider
+from app.core.config import get_settings
 from app.infrastructure.database.tenant import SqlTenantContext
 from app.modules.knowledge.application.search_documents import SearchDocuments, SearchQuery
 from app.modules.knowledge.domain.followup import FollowupStrategy, followup_search_text
@@ -105,7 +106,10 @@ async def ranks_for(
     for case in cases:
         async with AsyncSession(engine) as session, session.begin():
             await SqlTenantContext(session).set_organization(corpus.organization_id)
-            result = await SearchDocuments(SqlChunkSearch(session), provider).execute(
+            search = SearchDocuments(
+                SqlChunkSearch(session), provider, text_weight=get_settings().search_text_weight
+            )
+            result = await search.execute(
                 SearchQuery(
                     actor,
                     text_for(case.question, case.previous),

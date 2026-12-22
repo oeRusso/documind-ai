@@ -94,6 +94,7 @@ export function SourcePanel({
             organizationId={organizationId}
             documentId={documentId}
             page={citation.page_start}
+            pageEnd={citation.page_end ?? citation.page_start}
             excerpt={citation.excerpt}
           />
         )}

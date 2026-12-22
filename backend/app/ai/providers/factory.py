@@ -18,5 +18,8 @@ def build_llm_provider(settings: Settings) -> LLMProvider | None:
     if not settings.ollama_url:
         return None
     return OllamaLLMProvider(
-        settings.ollama_url, settings.llm_model, keep_alive=settings.llm_keep_alive
+        settings.ollama_url,
+        settings.llm_model,
+        keep_alive=settings.llm_keep_alive,
+        num_threads=settings.llm_num_thread,
     )

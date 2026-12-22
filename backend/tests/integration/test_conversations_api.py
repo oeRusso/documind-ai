@@ -6,9 +6,14 @@ from uuid import UUID
 
 import httpx
 import pytest
+from fastapi import FastAPI
+from sqlalchemy import text
 
 from app.core.config import Settings
+from app.infrastructure.database.tenant import SqlTenantContext
 from app.jobs import export_feedback
+from app.modules.conversations.domain.entities import MessageStatus
+from app.modules.conversations.infrastructure.sql_repository import SqlAnswerRecorder
 from tests.fakes import FakeLLMProvider
 from tests.integration.api_helpers import Acme, LoggedIn
 from tests.integration.chat_fixtures import FIXTURES, parse_sse
@@ -216,3 +221,82 @@ async def test_not_helpful_answers_can_be_exported_for_the_dataset(
     assert item["answer"] == "El preaviso es de 30 días [1] y."
     assert item["cited"][0]["document"] == "contrato"
     assert item["expected"] == {"document": None, "article": None, "anchor": None}
+
+
+async def set_status(app: FastAPI, organization_id: str, answer_id: str, status: str) -> None:
+    """Put an answer back to a mid-stream state, inside its organization (RLS applies to every
+    role here, so an UPDATE without tenant context would match no row)."""
+    async with app.state.session_factory() as session, session.begin():
+        await SqlTenantContext(session).set_organization(UUID(organization_id))
+        result = await session.execute(
+            text("UPDATE messages SET status = :status WHERE id = :id"),
+            {"status": status, "id": UUID(answer_id)},
+        )
+        assert result.rowcount == 1
+
+
+async def saved_status(client: httpx.AsyncClient, acme: Acme, conversation_id: str) -> str:
+    detail = await client.get(
+        f"/api/v1/conversations/{conversation_id}", headers=acme.headers(acme.viewer)
+    )
+    status: str = detail.json()["messages"][1]["status"]
+    return status
+
+
+@pytest.mark.parametrize("stop_first", [False, True])
+async def test_stop_and_a_closed_connection_in_either_order_end_stopped(
+    client: httpx.AsyncClient,
+    acme: Acme,
+    contrato: str,
+    llm: FakeLLMProvider,
+    db_app: FastAPI,
+    stop_first: bool,
+) -> None:
+    conversation = await start(client, acme, acme.viewer)
+    events = await ask(client, acme, acme.viewer, conversation["id"], "¿Cuál es el preaviso?")
+    answer_id = events[0][1]["answer_id"]
+    await set_status(db_app, acme.id, answer_id, "streaming")  # still being written
+    recorder = SqlAnswerRecorder(db_app.state.session_factory)
+    stop_url = f"/api/v1/conversations/{conversation['id']}/messages/{answer_id}/stop"
+
+    async def end_of_stream() -> None:
+        await recorder.finish(
+            UUID(acme.id),
+            UUID(answer_id),
+            content="El preaviso",
+            status=MessageStatus.INTERRUPTED,
+            no_evidence=None,
+            citations=[],
+        )
+
+    if stop_first:
+        assert (await client.post(stop_url, headers=acme.headers(acme.viewer))).status_code == 204
+        await end_of_stream()
+    else:
+        await end_of_stream()
+        assert await saved_status(client, acme, conversation["id"]) == "interrupted"
+        assert (await client.post(stop_url, headers=acme.headers(acme.viewer))).status_code == 204
+
+    assert await saved_status(client, acme, conversation["id"]) == "stopped"
+
+
+async def test_stop_leaves_a_complete_answer_and_is_private(
+    client: httpx.AsyncClient, acme: Acme, contrato: str, llm: FakeLLMProvider
+) -> None:
+    conversation = await start(client, acme, acme.viewer)
+    events = await ask(client, acme, acme.viewer, conversation["id"], "¿Cuál es el preaviso?")
+    ids = events[0][1]
+    base = f"/api/v1/conversations/{conversation['id']}/messages"
+
+    viewer = acme.headers(acme.viewer)
+    response = await client.post(f"{base}/{ids['answer_id']}/stop", headers=viewer)
+    assert response.status_code == 204
+    assert await saved_status(client, acme, conversation["id"]) == "complete"
+
+    question = await client.post(
+        f"{base}/{ids['question_id']}/stop", headers=acme.headers(acme.viewer)
+    )
+    assert question.json()["error"]["code"] == "stop_only_for_answers"
+    # Another member of the same organization: the conversation does not exist for them.
+    other = await client.post(f"{base}/{ids['answer_id']}/stop", headers=acme.headers(acme.owner))
+    assert other.status_code == 404

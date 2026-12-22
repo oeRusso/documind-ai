@@ -8,7 +8,8 @@ The flow (Parte 1, §6, "Flujo de una pregunta"):
 4. Wait for a free place in the generation line (LLM_MAX_CONCURRENCY).
 5. Generate in streaming; each piece goes through the citation filter, which drops markers that
    point to no chunk.
-6. Report the citations really used (document, pages, excerpt) and finish.
+6. Report the citations really used (document, pages, and as excerpt the sentences of the chunk
+   that back the answer: `domain/excerpt.py`) and finish.
 
 It has two halves on purpose: `prepare` does everything that can fail with a normal error (403,
 422, 503) before the HTTP response starts; `stream` is what goes out as Server-Sent Events.
@@ -35,6 +36,7 @@ from app.modules.knowledge.domain.answer import (
 )
 from app.modules.knowledge.domain.citations import MarkerFilter
 from app.modules.knowledge.domain.context import ContextSource, build_context
+from app.modules.knowledge.domain.excerpt import cited_excerpt, sentences_citing
 from app.modules.knowledge.domain.followup import followup_search_text
 from app.modules.knowledge.domain.output_guard import OutputGuard
 from app.modules.knowledge.domain.search import SearchMode
@@ -46,7 +48,6 @@ logger = structlog.get_logger("app.knowledge")
 
 MAX_QUESTION_CHARS = 1000
 CANDIDATES = 8  # chunks considered for the context (the budget decides how many go in)
-EXCERPT_CHARS = 300
 
 
 class EmptyQuestionError(ValidationError):
@@ -89,14 +90,6 @@ class PreparedAnswer:
     @property
     def has_evidence(self) -> bool:
         return bool(self.sources)
-
-
-def excerpt(text: str, limit: int = EXCERPT_CHARS) -> str:
-    text = " ".join(text.split())
-    if len(text) <= limit:
-        return text
-    cut = text[:limit].rsplit(" ", 1)[0]
-    return cut + "…"
 
 
 def is_no_evidence(answer: str) -> bool:
@@ -189,6 +182,7 @@ class AnswerQuestion:
             markers = MarkerFilter({source.marker for source in prepared.sources})
             answer: list[str] = []
             first_token: float | None = None
+            last_shown: float | None = None
             async for piece in self._llm.stream(
                 prepared.messages, max_tokens=self._options.max_answer_tokens
             ):
@@ -196,13 +190,16 @@ class AnswerQuestion:
                 shown = markers.feed(guard.feed(piece))
                 if shown:
                     answer.append(shown)
+                    last_shown = time.perf_counter()
                     yield Token(shown)
+            ended = time.perf_counter()
             rest = markers.feed(guard.finish()) + markers.finish()
             if rest:
                 answer.append(rest)
                 yield Token(rest)
 
-        no_evidence = is_no_evidence("".join(answer))
+        full_answer = "".join(answer)
+        no_evidence = is_no_evidence(full_answer)
         by_marker = {source.marker: source for source in prepared.sources}
         citations = (
             []
@@ -214,7 +211,7 @@ class AnswerQuestion:
                     document_title=by_marker[n].document_title,
                     page_start=by_marker[n].page_start,
                     page_end=by_marker[n].page_end,
-                    excerpt=excerpt(by_marker[n].content),
+                    excerpt=cited_excerpt(by_marker[n].content, sentences_citing(full_answer, n)),
                     chunk_ids=tuple(by_marker[n].chunk_ids),
                 )
                 for n in markers.used
@@ -233,6 +230,9 @@ class AnswerQuestion:
             waited_ms=round((started - waited_from) * 1000),
             first_token_ms=round((first_token - started) * 1000) if first_token else None,
             generation_ms=round((time.perf_counter() - started) * 1000),
+            # From the last piece shown to the end of the generation: what the person waits
+            # with the text already still (pieces the filters hold back, the model's last tokens).
+            tail_ms=round((ended - last_shown) * 1000) if last_shown else None,
             answer_chars=sum(len(a) for a in answer),
             # Each citation: document, pages and the exact chunks (stage 7 keeps them in the
             # logs; stage 8 stores them in the `citations` table).

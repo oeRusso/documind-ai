@@ -47,11 +47,16 @@ x-backend: &backend
     OLLAMA_URL: http://ollama:11434
     EMBEDDING_MODEL: bge-m3
     LLM_MODEL: ${LLM_MODEL:-llama3.2:3b}
-    LLM_KEEP_ALIVE: ${LLM_KEEP_ALIVE:-30m}
+    # Always loaded (2.6 GB): loading it again after a quiet spell added a minute or more to
+    # the first answer on the VPS. To free that RAM, set LLM_KEEP_ALIVE=30m in .env.
+    LLM_KEEP_ALIVE: ${LLM_KEEP_ALIVE:--1m}
+    # Same as the Ollama container's `cpus` below: one thread per CPU of its quota.
+    LLM_NUM_THREAD: ${LLM_NUM_THREAD:-3}
     LLM_MAX_CONCURRENCY: "1"
     RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.5}
     RAG_CONTEXT_TOKENS: ${RAG_CONTEXT_TOKENS:-1500}
     RAG_MAX_ANSWER_TOKENS: ${RAG_MAX_ANSWER_TOKENS:-512}
+    SEARCH_TEXT_WEIGHT: ${SEARCH_TEXT_WEIGHT:-0.05}
     CHAT_LIMIT_PER_USER_PER_MINUTE: ${CHAT_LIMIT_PER_USER_PER_MINUTE:-6}
     DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     WORKER_METRICS_PORT: "9101"
@@ -173,6 +178,9 @@ services:
     mem_limit: 4500m  # 3.95 GB measured with bge-m3 + llama3.2:3b (ADR 0009)
     cpus: 3.0
     restart: unless-stopped
+    # Red de Vida reaches only this service, as http://ollama:11434, through the shared
+    # network: it never sees db, valkey or the rest of the stack.
+    networks: [default, ollama-shared]
 
   valkey:
     image: docker.io/valkey/valkey:8.1.10-alpine
@@ -336,3 +344,7 @@ volumes:
   caddy:
   prometheus:
   grafana:
+
+networks:
+  ollama-shared:
+    external: true  # created once on the VPS: docker network create ollama-shared

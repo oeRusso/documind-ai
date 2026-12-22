@@ -344,8 +344,9 @@ sequenceDiagram
 | `domain/citations.py` | `MarkerFilter`: revisa cada `[n]` de la respuesta **mientras llega**; deja los que apuntan a un fragmento entregado y borra los inventados (y los informa). Pieza clave. |
 | `domain/followup.py` | **Preguntas de seguimiento** (etapa 8): `followup_search_text` suma la pregunta anterior al texto de búsqueda si la nueva tiene hasta 6 palabras (medido con `eval_followups`, ADR 0010). Pieza clave. |
 | `domain/output_guard.py` | **Filtro de salida** (etapa 9): saca HTML e imágenes Markdown del texto mientras llega, antes del filtro de citas. Pieza clave. |
+| `domain/excerpt.py` | **Fragmento citado**: de cada fuente elige las 1 o 2 oraciones que más comparten raíces de palabras con las oraciones de la respuesta que la citan (no el principio del fragmento). Sin coincidencias, el principio. Pieza clave. |
 | `domain/answer.py` | Lo que sale de una respuesta, en orden: `Queued`, `Token`, `CitationsReady` (con `Citation`: documento, páginas y extracto) y `Done`. |
-| `application/search_documents.py` | `SearchDocuments`: corre la búsqueda por significado y/o por palabras (30 candidatos cada una) y las fusiona con RRF. Sin modelo de embeddings, cae a palabras y lo avisa. Devuelve también la similitud del fragmento más cercano (para el umbral). |
+| `application/search_documents.py` | `SearchDocuments`: corre la búsqueda por significado y/o por palabras (30 candidatos cada una) y las fusiona con RRF **ponderado**: el significado pesa 1 y las palabras `SEARCH_TEXT_WEIGHT` (0,05, medido en `docs/evaluation/`, ADR 0016). Sin modelo de embeddings, cae a palabras y lo avisa. Devuelve también la similitud del fragmento más cercano (para el umbral). |
 | `application/prompt.py` | El prompt: reglas fijas en el mensaje de sistema (con un ejemplo de cita) y los fragmentos como **datos** entre etiquetas `<fragmento>`, con las etiquetas falsas desactivadas. |
 | `application/answer_question.py` | `AnswerQuestion`: `prepare` (permiso, búsqueda, umbral `RAG_MIN_SCORE`, contexto) y `stream` (turno en la cola, generación, filtro de citas, registro en logs). Bajo el umbral responde «no encontré evidencia» **sin llamar al modelo**. |
 | `infrastructure/sql_search.py` | `SqlChunkSearch`: por significado con pgvector (índice HNSW del modelo, búsqueda iterativa) y por palabras con `documind_es` (español, sin tildes, palabras unidas con OR). El filtro por organización y documentos va **dentro** de la consulta. Única lectura entre módulos (solo lectura, ADR 0008). |
@@ -383,13 +384,13 @@ sequenceDiagram
 
 | Archivo | Qué hace |
 |---|---|
-| `domain/entities.py` | `Conversation` (de una persona en una organización, con su alcance: todos los documentos o algunos), `Message` (pregunta o respuesta, con estado `streaming` → `complete` / `stopped` / `failed` y la valoración), `SavedCitation`, `Turn` y el título a partir de la primera pregunta. |
+| `domain/entities.py` | `Conversation` (de una persona en una organización, con su alcance: todos los documentos o algunos), `Message` (pregunta o respuesta, con estado `streaming` → `complete` / `stopped` / `interrupted` / `failed` y la valoración; `status_after_stream` y `STOPPABLE`: el fin del stream nunca pisa un «Detener» y «Detener» nunca toca una respuesta terminada), `SavedCitation`, `Turn` y el título a partir de la primera pregunta. |
 | `domain/repository.py` | Interfaces `ConversationRepository` (siempre filtra por organización **y** persona) y `AnswerRecorder` (completa una respuesta en su propia transacción). |
-| `domain/errors.py` | `ConversationNotFoundError` (404, también para la de otro miembro), `FeedbackOnlyForAnswersError` (422)... |
-| `application/manage_conversations.py` | `StartConversation`, `ListConversations`, `GetConversation`, `UpdateConversation` (título y alcance), `DeleteConversation`, `RateAnswer` y `ListNotHelpfulAnswers`. |
+| `domain/errors.py` | `ConversationNotFoundError` (404, también para la de otro miembro), `FeedbackOnlyForAnswersError` y `StopOnlyForAnswersError` (422)... |
+| `application/manage_conversations.py` | `StartConversation`, `ListConversations`, `GetConversation`, `UpdateConversation` (título y alcance), `DeleteConversation`, `RateAnswer`, `StopAnswer` (la persona apretó Detener) y `ListNotHelpfulAnswers`. |
 | `application/send_message.py` | `SendMessage`: `prepare` (conversación tuya → turno anterior → `AnswerQuestion.prepare` con alcance y pregunta anterior → guarda la pregunta y la respuesta vacía) y `stream` (los eventos de `knowledge` más un primer `MessageStarted`; al terminar, aunque se corte, guarda lo escrito). |
 | `infrastructure/models.py`, `sql_repository.py` | Tablas `conversations`, `messages`, `citations`. `SqlAnswerRecorder` abre una transacción corta con RLS y se protege de la cancelación (como `ignore_user_abort` de PHP, solo para ese bloque). |
-| `presentation/router.py` | `POST/GET /conversations`, `GET/PATCH/DELETE /conversations/{id}`, `POST /conversations/{id}/messages` (SSE) y `PUT .../messages/{mid}/feedback`. Commitea dentro de `prepare_message`, antes de que arranque el stream. |
+| `presentation/router.py` | `POST/GET /conversations`, `GET/PATCH/DELETE /conversations/{id}`, `POST /conversations/{id}/messages` (SSE) `PUT .../messages/{mid}/feedback` y `POST .../messages/{mid}/stop`. Commitea dentro de `prepare_message`, antes de que arranque el stream. |
 | `presentation/dependencies.py` | Arma los casos de uso y, solo para la cuenta demo, `demo_visitor`: la cookie `HttpOnly` que hace privado el historial de cada navegador (el repositorio filtra también por `demo_visitor_id`, ADR 0015). |
 
 Piezas que sumó esta etapa: `jobs/export_feedback.py` (respuestas «no útil» de una organización en JSON,
@@ -412,10 +413,10 @@ Cada módulo da sus números con su propia consulta: `conversations/infrastructu
 |---|---|
 | `providers/embeddings.py` | `EmbeddingProvider` (interfaz) y los modelos conocidos (`bge-m3` 1024, `paraphrase-multilingual` 768). |
 | `providers/llm.py` | `LLMProvider` (interfaz): mensajes de entrada, texto de salida en pedazos (`stream`) y `warm_up` para cargar el modelo. |
-| `providers/ollama.py` | `OllamaEmbeddingProvider` (`/api/embed`, en tandas, valida la forma de los vectores) y `OllamaLLMProvider` (`/api/chat` en streaming, con `keep_alive` y tamaño de contexto fijo). |
+| `providers/ollama.py` | `OllamaEmbeddingProvider` (`/api/embed`, en tandas, valida la forma de los vectores) y `OllamaLLMProvider` (`/api/chat` en streaming, con `keep_alive`, tamaño de contexto e hilos (`LLM_NUM_THREAD`) iguales en cada pedido, para no recargar el modelo). |
 | `providers/factory.py` | Arma los proveedores según `OLLAMA_URL`, `EMBEDDING_MODEL` y `LLM_MODEL` (sin `OLLAMA_URL`: ninguno). |
 | `concurrency.py` | `GenerationQueue`: como mucho `LLM_MAX_CONCURRENCY` respuestas a la vez; el resto espera en orden y ve su posición. Con la fila llena, 429. En memoria (la API corre en un solo proceso). |
-| `retrieval/fusion.py` | **Reciprocal Rank Fusion**: combina rankings por posición (`1 / (60 + posición)`). Pieza clave. |
+| `retrieval/fusion.py` | **Reciprocal Rank Fusion**: combina rankings por posición (`peso / (60 + posición)`). Pieza clave. |
 | `evaluation/metrics.py` | recall@k y MRR. |
 
 #### `backend/evaluation/`: dataset y scripts de evaluación
@@ -426,7 +427,7 @@ Cada módulo da sus números con su propia consulta: `conversations/infrastructu
 | `corpus/*.pdf` | Las 12 leyes. |
 | `questions.json` | 79 preguntas: documento, artículo, frase exacta (`anchor`) y página esperada; 11 sin respuesta. |
 | `dataset.py` | Carga las preguntas y calcula o verifica la página buscando la frase con el lector de la app. |
-| `eval_retrieval.py` | Carga el corpus en una organización temporal de la base de tests, calcula embeddings y mide recall@5, recall@10, MRR y latencia por modo y modelo. Escribe `results/retrieval.json` y el informe en `docs/evaluation/`. |
+| `eval_retrieval.py` | Carga el corpus en una organización temporal de la base de tests, calcula embeddings y mide recall@5, recall@10, MRR, «en contexto» (si el fragmento correcto llega al modelo) y latencia por modo y modelo; `--text-weight` y `--chunk-tokens` para experimentos. Escribe `results/retrieval.json` y el informe en `docs/evaluation/`. |
 | `eval_answers.py` | Calibra el umbral `RAG_MIN_SCORE` con las 79 preguntas y compara modelos de lenguaje respondiendo una muestra con `AnswerQuestion`: si responde, si cita la página correcta, si dice «no encontré», velocidad y RAM. Escribe `results/answers.json` (con cada respuesta) y el informe. Usa el Ollama del contenedor (`127.0.0.1:11435`). |
 | `followups.json`, `eval_followups.py` | 22 preguntas de seguimiento («¿y cuándo es válida?») y 30 cambios de tema: mide qué texto de búsqueda conviene (etapa 8). |
 | `injection.py`, `eval_injection.py` | 8 documentos con prompt injection y la evaluación con el modelo real por HTTP (local o desplegado) (etapa 9). |
@@ -466,6 +467,7 @@ Cada módulo da sus números con su propia consulta: `conversations/infrastructu
 | `migrations/versions/0005_processing.py` | `processing_jobs` y `document_chunks` (con `tsv` en español e índice GIN), con RLS. |
 | `migrations/versions/0007_conversations.py` | `conversations`, `messages` y `citations`, con RLS. |
 | `migrations/versions/0008_demo_visitor.py` | `conversations.demo_visitor_id`: historial de la demo por navegador (ADR 0015). |
+| `migrations/versions/0009_message_interrupted.py` | Estado `interrupted` en `messages` (respuesta cortada por la conexión, distinta de «Detener»). El downgrade lo vuelve `stopped`. |
 | `migrations/versions/0004_documents.py` | `documents`, `document_versions` (con RLS) y `document_purge_queue` (sin RLS a propósito, ADR 0006). |
 
 ```mermaid
@@ -589,7 +591,7 @@ flowchart TB
 | `documents.ts` | `uploadDocument` (XMLHttpRequest para tener progreso, renueva la sesión ante un 401), `downloadDocument` (pide el archivo con la sesión y se lo da al navegador), formatos y permisos de documentos. |
 | `search.ts` | Resalta en el resultado las palabras de la búsqueda (sin tildes ni mayúsculas). |
 | `markdown.ts` | Parser de Markdown seguro (etapa 9): devuelve bloques y piezas, nunca HTML. |
-| `highlight.ts` | Qué partes de la página resaltar: las que están en el extracto citado (sin tildes ni mayúsculas, salteando pedazos muy cortos). |
+| `highlight.ts` | Qué partes de la página resaltar: las que están en el extracto citado (sin tildes ni mayúsculas, salteando pedazos muy cortos), y `citedPage`: en qué página de una cita de varias está el extracto. |
 | `chat.ts` | `askQuestion` (con `conversationId`, pregunta dentro de la conversación): manda la pregunta y lee el stream de Server-Sent Events a mano (`EventSource` no permite POST ni el token), con `SseParser` (eventos cortados en cualquier lugar, comentarios de keep-alive). `splitCitations` separa las marcas `[n]` del texto. |
 | `slug.ts`, `invitation-link.ts` | Generar el slug desde el nombre; leer el `#organization=..&token=..` del link. |
 
@@ -597,11 +599,11 @@ flowchart TB
 
 | Archivo | Qué hace |
 |---|---|
-| `chat/chat.tsx` | El chat: mensajes guardados, la respuesta en vivo (eventos SSE), Detener, alcance de la conversación nueva, borrar, fuentes y botones útil / no útil. |
+| `chat/chat.tsx` | El chat: mensajes guardados, la respuesta en vivo (eventos SSE), Detener (que avisa al servidor), Reintentar en las respuestas interrumpidas, «Terminando la respuesta…», alcance de la conversación nueva, borrar, fuentes y botones útil / no útil. |
 | `chat/conversation-list.tsx` | Historial de conversaciones (paginado), con fecha corta (`shortWhen`). |
 | `chat/scope-picker.tsx` | Todos los documentos o una selección; `scopeLabel` para el encabezado. |
 | `chat/source-panel.tsx` | Panel de la cita: documento, páginas, fragmento resaltado y, si es PDF, la página. |
-| `chat/pdf-page.tsx` | Una página del PDF con pdf.js (se carga solo al abrir una cita; el worker lo sirve la propia app) y el texto citado resaltado en la capa de texto. |
+| `chat/pdf-page.tsx` | Una página del PDF con pdf.js (se carga solo al abrir una cita; el worker lo sirve la propia app), abierta en la página donde está el extracto, con el texto citado resaltado en la capa de texto. |
 
 | `chat/answer-markdown.tsx` | Dibuja el Markdown seguro de una respuesta (etapa 9): nunca HTML, links como texto, imágenes omitidas. |
 | `analytics/questions-chart.tsx` | Gráfico de barras de preguntas por día (SVG propio, tooltip y tabla accesible). | Los documentos viven en `app/(app)/documents/`,

@@ -18,7 +18,7 @@ import { ErrorMessage } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/api/client";
 import { fetchDocumentFile } from "@/lib/documents";
-import { excerptMatcher } from "@/lib/highlight";
+import { citedPage, excerptMatcher } from "@/lib/highlight";
 
 type PdfJs = typeof import("pdfjs-dist");
 type PdfDocument = Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
@@ -40,19 +40,23 @@ export function PdfPage({
   organizationId,
   documentId,
   page,
+  pageEnd,
   excerpt,
 }: {
   organizationId: string;
   documentId: string;
   page: number;
+  /** Last page of the cited chunk: the excerpt can be on any page from `page` to here. */
+  pageEnd: number;
   excerpt: string;
 }) {
-  const [current, setCurrent] = useState(page);
-  const [shownFor, setShownFor] = useState(page);
-  if (shownFor !== page) {
+  // null = show the cited page; a number = the person moved to another page.
+  const [moved, setMoved] = useState<number | null>(null);
+  const [shownFor, setShownFor] = useState(`${page} ${excerpt}`);
+  if (shownFor !== `${page} ${excerpt}`) {
     // Another citation of the same document: jump to its page.
-    setShownFor(page);
-    setCurrent(page);
+    setShownFor(`${page} ${excerpt}`);
+    setMoved(null);
   }
 
   const pdf = useQuery({
@@ -67,6 +71,27 @@ export function PdfPage({
     staleTime: Infinity,
     gcTime: 5 * 60_000,
   });
+
+  // A chunk of several pages: look for the page that holds the excerpt.
+  const doc = pdf.data;
+  const located = useQuery({
+    queryKey: ["pdf-cited-page", organizationId, documentId, page, pageEnd, excerpt],
+    queryFn: async () => {
+      if (!doc) return page;
+      const pages = [];
+      for (let number = page; number <= Math.min(pageEnd, doc.numPages); number++) {
+        const content = await (await doc.getPage(number)).getTextContent();
+        pages.push({ number, texts: content.items.map((item) => ("str" in item ? item.str : "")) });
+      }
+      return citedPage(pages, excerpt) ?? page;
+    },
+    enabled: Boolean(doc) && pageEnd > page,
+    staleTime: Infinity,
+  });
+  // While it looks (or if it could not), nothing is drawn yet / the first page is used.
+  const cited = pageEnd > page ? (located.data ?? (located.isError ? page : null)) : page;
+  const current = moved ?? cited ?? page;
+  const setCurrent = (change: (n: number) => number) => setMoved(change(current));
 
   const total = pdf.data?.numPages ?? 0;
   return (
@@ -84,7 +109,7 @@ export function PdfPage({
         <span className="text-muted-foreground">
           Página {current}
           {total ? ` de ${total}` : ""}
-          {current === page ? " · citada" : ""}
+          {current === cited ? " · citada" : ""}
         </span>
         <Button
           variant="outline"
@@ -96,18 +121,18 @@ export function PdfPage({
           <ChevronRight />
         </Button>
       </div>
-      {pdf.isPending && (
+      {(pdf.isPending || (pageEnd > page && located.isPending && moved === null)) && (
         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
           <Loader2 className="size-4 animate-spin" />
           Abriendo el documento…
         </p>
       )}
       <ErrorMessage message={pdf.error ? errorMessage(pdf.error) : null} />
-      {pdf.data && (
+      {pdf.data && cited !== null && (
         <RenderedPage
           pdf={pdf.data}
           number={Math.min(Math.max(current, 1), pdf.data.numPages)}
-          excerpt={current === page ? excerpt : ""}
+          excerpt={current === cited ? excerpt : ""}
         />
       )}
     </div>

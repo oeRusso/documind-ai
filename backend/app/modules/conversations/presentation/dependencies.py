@@ -13,6 +13,7 @@ from app.modules.conversations.application.manage_conversations import (
     ListConversations,
     RateAnswer,
     StartConversation,
+    StopAnswer,
     UpdateConversation,
 )
 from app.modules.conversations.application.send_message import SendMessage
@@ -85,6 +86,10 @@ def provide_delete(conversations: RepositoryDep) -> DeleteConversation:
 
 def provide_rate(conversations: RepositoryDep) -> RateAnswer:
     return RateAnswer(conversations)
+
+
+def provide_stop(conversations: RepositoryDep) -> StopAnswer:
+    return StopAnswer(conversations)
 
 
 def provide_send_message(

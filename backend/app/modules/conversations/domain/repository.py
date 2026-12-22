@@ -52,6 +52,10 @@ class ConversationRepository(Protocol):
         self, organization_id: UUID, message_id: UUID, feedback: Feedback | None, now: datetime
     ) -> None: ...
 
+    async def mark_stopped(self, organization_id: UUID, message_id: UUID, now: datetime) -> None:
+        """STOPPED if the answer is still STOPPABLE; a finished one is left as it is."""
+        ...
+
     async def list_rated_not_helpful(
         self, organization_id: UUID, *, limit: int
     ) -> list[tuple[Message, Message]]:

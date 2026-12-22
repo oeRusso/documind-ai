@@ -1,7 +1,8 @@
 """Conversations with fakes: privacy (404), scope, history, follow-ups, saving answers, ratings."""
 
+from collections.abc import AsyncGenerator
 from datetime import UTC, datetime
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
@@ -14,6 +15,8 @@ from app.modules.conversations.application.manage_conversations import (
     RateAnswer,
     RateAnswerCommand,
     StartConversation,
+    StopAnswer,
+    StopAnswerCommand,
     UpdateConversation,
     UpdateConversationCommand,
 )
@@ -31,6 +34,7 @@ from app.modules.conversations.domain.entities import (
 from app.modules.conversations.domain.errors import (
     ConversationNotFoundError,
     FeedbackOnlyForAnswersError,
+    StopOnlyForAnswersError,
     TooManyScopeDocumentsError,
 )
 from app.modules.knowledge.application.answer_question import AnswerQuestion
@@ -147,7 +151,7 @@ async def test_too_many_scope_documents_is_rejected() -> None:
         )
 
 
-async def test_closing_the_stream_saves_what_was_written_as_stopped() -> None:
+async def test_closing_the_stream_saves_what_was_written_as_interrupted() -> None:
     world = World(FakeLLMProvider(["Un mes ", "y algo más [1]."]))
     ana = member()
     conversation = await StartConversation(world.repo).execute(ana)
@@ -156,13 +160,83 @@ async def test_closing_the_stream_saves_what_was_written_as_stopped() -> None:
     stream = world.send.stream(prepared)
     async for event in stream:
         if isinstance(event, Token):
-            break  # the person pressed Stop after the first piece
+            break  # the connection closed after the first piece (Stop or a closed tab)
     await stream.aclose()
 
     answer = world.repo.messages[prepared.started.answer_id]
-    assert answer.status is MessageStatus.STOPPED
+    # The stream cannot tell Stop from a lost connection: without StopAnswer, interrupted.
+    assert answer.status is MessageStatus.INTERRUPTED
     assert answer.content == "Un mes"  # what was shown (the filter holds back a trailing space)
     assert answer.citations == ()
+
+
+async def cut_after_first_piece(
+    world: World, ana: Membership
+) -> tuple[UUID, AsyncGenerator[object], UUID]:
+    """An answer whose stream ends after the first piece: (conversation, stream, answer)."""
+    conversation = await StartConversation(world.repo).execute(ana)
+    prepared = await world.send.prepare(SendMessageCommand(ana, conversation.id, "¿Preaviso?"))
+    stream = world.send.stream(prepared)
+    async for event in stream:
+        if isinstance(event, Token):
+            break
+    return conversation.id, stream, prepared.started.answer_id
+
+
+async def test_stop_after_the_stream_closed_marks_the_answer_stopped() -> None:
+    world, ana = World(FakeLLMProvider(["Un mes ", "y algo más [1]."])), member()
+    conversation_id, stream, answer_id = await cut_after_first_piece(world, ana)
+    await stream.aclose()
+
+    await StopAnswer(world.repo).execute(StopAnswerCommand(ana, conversation_id, answer_id))
+
+    answer = world.repo.messages[answer_id]
+    assert answer.status is MessageStatus.STOPPED
+    assert answer.content == "Un mes"
+
+
+async def test_stop_before_the_stream_closed_is_not_overwritten() -> None:
+    world, ana = World(FakeLLMProvider(["Un mes ", "y algo más [1]."])), member()
+    conversation_id, stream, answer_id = await cut_after_first_piece(world, ana)
+
+    await StopAnswer(world.repo).execute(StopAnswerCommand(ana, conversation_id, answer_id))
+    await stream.aclose()  # the end of the stream arrives later
+
+    answer = world.repo.messages[answer_id]
+    assert answer.status is MessageStatus.STOPPED
+    assert answer.content == "Un mes"  # the text is still saved
+
+
+async def test_stop_does_not_touch_a_finished_answer() -> None:
+    world, ana = World(), member()
+    conversation = await StartConversation(world.repo).execute(ana)
+    await world.ask(ana, conversation.id, "¿Preaviso?")
+    answer_id = next(m.id for m in world.repo.messages.values() if m.role is MessageRole.ASSISTANT)
+
+    await StopAnswer(world.repo).execute(StopAnswerCommand(ana, conversation.id, answer_id))
+
+    assert world.repo.messages[answer_id].status is MessageStatus.COMPLETE
+
+
+async def test_only_answers_can_be_stopped() -> None:
+    world, ana = World(), member()
+    conversation = await StartConversation(world.repo).execute(ana)
+    await world.ask(ana, conversation.id, "¿Preaviso?")
+    question_id = next(m.id for m in world.repo.messages.values() if m.role is MessageRole.USER)
+
+    with pytest.raises(StopOnlyForAnswersError):
+        await StopAnswer(world.repo).execute(StopAnswerCommand(ana, conversation.id, question_id))
+
+
+async def test_stop_on_another_persons_conversation_is_not_found() -> None:
+    world, ana = World(), member()
+    conversation = await StartConversation(world.repo).execute(ana)
+    await world.ask(ana, conversation.id, "¿Preaviso?")
+    answer_id = next(m.id for m in world.repo.messages.values() if m.role is MessageRole.ASSISTANT)
+    other = member()
+
+    with pytest.raises(ConversationNotFoundError):
+        await StopAnswer(world.repo).execute(StopAnswerCommand(other, conversation.id, answer_id))
 
 
 async def test_a_model_failure_saves_the_answer_as_failed() -> None:

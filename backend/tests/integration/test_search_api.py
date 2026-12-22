@@ -104,7 +104,8 @@ async def test_vector_and_hybrid_modes(
     assert hybrid["mode"] == "hybrid"
     assert "PRECIO" in top["section"]
     assert top["vector_rank"] == 1 and top["text_rank"] == 1
-    assert top["score"] == pytest.approx(2 / 61)
+    # Weighted fusion: meaning weighs 1 and words SEARCH_TEXT_WEIGHT.
+    assert top["score"] == pytest.approx((1 + db_settings.search_text_weight) / 61)
 
 
 async def test_results_can_be_limited_to_some_documents(

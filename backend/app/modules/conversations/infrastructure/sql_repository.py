@@ -11,11 +11,12 @@ from datetime import datetime
 from uuid import UUID
 
 import anyio
-from sqlalchemy import ColumnElement, delete, select, update
+from sqlalchemy import ColumnElement, case, delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.infrastructure.database.tenant import SqlTenantContext
 from app.modules.conversations.domain.entities import (
+    STOPPABLE,
     Conversation,
     Feedback,
     Message,
@@ -246,6 +247,17 @@ class SqlConversationRepository:
             .values(feedback=feedback.value if feedback else None, updated_at=now)
         )
 
+    async def mark_stopped(self, organization_id: UUID, message_id: UUID, now: datetime) -> None:
+        await self._session.execute(
+            update(MessageModel)
+            .where(
+                MessageModel.organization_id == organization_id,
+                MessageModel.id == message_id,
+                MessageModel.status.in_([s.value for s in STOPPABLE]),
+            )
+            .values(status=MessageStatus.STOPPED.value, updated_at=now)
+        )
+
     async def list_rated_not_helpful(
         self, organization_id: UUID, *, limit: int
     ) -> list[tuple[Message, Message]]:
@@ -279,6 +291,17 @@ class SqlConversationRepository:
         return pairs
 
 
+def _status_after_stream(new: MessageStatus) -> ColumnElement[str] | str:
+    """`status_after_stream` in SQL: it reads the saved status inside the same UPDATE, so a
+    Stop committed a moment before is never overwritten."""
+    if new is not MessageStatus.INTERRUPTED:
+        return new.value
+    return case(
+        (MessageModel.status == MessageStatus.STOPPED.value, MessageStatus.STOPPED.value),
+        else_=new.value,
+    )
+
+
 class SqlAnswerRecorder:
     """Completes an answer in its own transaction, inside the organization (RLS).
 
@@ -309,7 +332,11 @@ class SqlAnswerRecorder:
                         MessageModel.organization_id == organization_id,
                         MessageModel.id == message_id,
                     )
-                    .values(content=content, status=status.value, no_evidence=no_evidence)
+                    .values(
+                        content=content,
+                        status=_status_after_stream(status),
+                        no_evidence=no_evidence,
+                    )
                 )
                 session.add_all(
                     CitationModel(

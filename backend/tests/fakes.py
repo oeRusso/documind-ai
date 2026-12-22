@@ -17,6 +17,7 @@ from app.ai.providers.llm import ChatMessage, LLMServiceError
 from app.modules.audit.domain.entities import AuditEvent
 from app.modules.auth.domain.refresh_tokens import RefreshToken
 from app.modules.conversations.domain.entities import (
+    STOPPABLE,
     Conversation,
     Feedback,
     Message,
@@ -24,6 +25,7 @@ from app.modules.conversations.domain.entities import (
     MessageStatus,
     SavedCitation,
     Turn,
+    status_after_stream,
 )
 from app.modules.documents.domain.entities import (
     Document,
@@ -592,6 +594,11 @@ class InMemoryConversationRepository:
     ) -> None:
         self.messages[message_id] = dataclass_replace(self.messages[message_id], feedback=feedback)
 
+    async def mark_stopped(self, organization_id: UUID, message_id: UUID, now: datetime) -> None:
+        message = self.messages[message_id]
+        if message.status in STOPPABLE:
+            self.messages[message_id] = dataclass_replace(message, status=MessageStatus.STOPPED)
+
     async def list_rated_not_helpful(
         self, organization_id: UUID, *, limit: int
     ) -> list[tuple[Message, Message]]:
@@ -620,7 +627,7 @@ class FakeAnswerRecorder:
         self.conversations.messages[message_id] = dataclass_replace(
             message,
             content=content,
-            status=status,
+            status=status_after_stream(message.status, status),
             no_evidence=no_evidence,
             citations=tuple(citations),
         )

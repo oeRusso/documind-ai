@@ -8,6 +8,7 @@
 - POST   /conversations/{id}/messages            ask: Server-Sent Events, like POST /chat, plus a
                                                  first `message` event with the saved ids
 - PUT    /conversations/{id}/messages/{mid}/feedback   útil / no útil
+- POST   /conversations/{id}/messages/{mid}/stop       the person pressed Detener
 
 Another person's conversation, or one of another organization, is 404.
 """
@@ -33,6 +34,8 @@ from app.modules.conversations.application.manage_conversations import (
     RateAnswer,
     RateAnswerCommand,
     StartConversation,
+    StopAnswer,
+    StopAnswerCommand,
     UpdateConversation,
     UpdateConversationCommand,
 )
@@ -50,6 +53,7 @@ from app.modules.conversations.presentation.dependencies import (
     provide_rate,
     provide_send_message,
     provide_start,
+    provide_stop,
     provide_update,
 )
 from app.modules.conversations.presentation.schemas import (
@@ -225,4 +229,21 @@ async def rate_answer(
     """Marca una respuesta como útil o no útil (null la quita). Las no útiles se revisan para
     sumarlas al dataset de evaluación."""
     await use_case.execute(RateAnswerCommand(member, conversation_id, message_id, body.feedback))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post(
+    "/{conversation_id}/messages/{message_id}/stop",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=_ERRORS,
+)
+async def stop_answer(
+    conversation_id: UUID,
+    message_id: UUID,
+    member: CurrentMemberDep,
+    use_case: Annotated[StopAnswer, Depends(provide_stop)],
+) -> Response:
+    """Marca que la persona detuvo la respuesta (el botón Detener). Sin esto, una respuesta
+    cortada queda como interrumpida, porque el servidor solo ve que se cerró la conexión."""
+    await use_case.execute(StopAnswerCommand(member, conversation_id, message_id))
     return Response(status_code=status.HTTP_204_NO_CONTENT)

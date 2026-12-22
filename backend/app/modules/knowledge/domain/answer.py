@@ -16,7 +16,7 @@ class Citation:
     document_title: str
     page_start: int | None
     page_end: int | None
-    excerpt: str  # the beginning of the cited text, to show it next to the answer
+    excerpt: str  # the sentences of the chunk that back the answer (domain/excerpt.py)
     chunk_ids: tuple[UUID, ...] = ()  # the exact chunks behind [n] (stored with the message)
 
 
