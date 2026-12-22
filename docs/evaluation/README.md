@@ -6,7 +6,7 @@ métricas en `backend/app/ai/evaluation/` y acá los informes (generados, no se 
 | Qué mide | Script (en `backend/`) | Dónde corre | Último informe |
 |---|---|---|---|
 | Búsqueda: recall@5, recall@10, MRR, «en contexto», latencia | `uv run python -m evaluation.eval_retrieval` | CI (solo modo texto, con piso 0,55) y local completo | [retrieval-2026-12-21](retrieval-2026-12-21.md) |
-| Respuestas: responde, cita la página correcta, citas inválidas, abstención correcta, velocidad, RAM | `OLLAMA_URL=http://127.0.0.1:11435 uv run python -m evaluation.eval_answers` | local (~40 min) | [answers-2026-11-15](answers-2026-11-15.md) |
+| Respuestas: responde, cita la página correcta, citas inválidas, abstención correcta, velocidad, RAM | `OLLAMA_URL=http://127.0.0.1:11435 uv run python -m evaluation.eval_answers` | local (~40 min) | [answers-2026-12-22](answers-2026-12-22.md) |
 | Preguntas de seguimiento | `uv run python -m evaluation.eval_followups` | local | [followups-2026-11-15](followups-2026-11-15.md) |
 | Prompt injection con el modelo real | `uv run python -m evaluation.eval_injection [--base URL]` | local y contra lo desplegado | [injection-2026-11-15](injection-2026-11-15.md) |
 | Varias preguntas a la vez | `uv run python -m evaluation.load_chat` | local / VPS | (sale por consola) |
@@ -46,6 +46,12 @@ nuevas; las búsquedas con términos exactos («art. 245», «art 92 bis») sigu
 5.º al 7.º: el recall@5 por términos exactos pasa de 1,000 a 0,875 (8 preguntas). Con 0,02 empieza
 a empeorar (q035 sale del top 5). ADR 0016.
 El umbral de «no encontré» no cambia: usa la similitud por significado.
+
+**De punta a punta** (`eval_answers`, las mismas 24 preguntas con respuesta y 11 sin respuesta,
+`llama3.2:3b`), [antes](answers-2026-11-15.md) → [después](answers-2026-12-22.md): respondió
+21 → **23**, citó la página correcta 14 → **18**, respuestas sin citas 2 → **0**; «no encontré»
+11/11 y 0 citas inválidas en los dos. Primera palabra p50 16,8 → 17,4 s; total p95 28,8 → 35,4 s
+(las respuestas son más completas: 9,6 → 12,3 caracteres/s escritos).
 
 ### Tiempo hasta la primera palabra en el VPS (2026-12-21)
 

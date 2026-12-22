@@ -73,79 +73,79 @@
     {
       "threshold": 0.54,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 2
+      "answerable_stopped": 3
     },
     {
       "threshold": 0.55,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 4
+      "answerable_stopped": 5
     },
     {
       "threshold": 0.56,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 7
+      "answerable_stopped": 9
     },
     {
       "threshold": 0.57,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 10
+      "answerable_stopped": 12
     },
     {
       "threshold": 0.58,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 11
+      "answerable_stopped": 13
     },
     {
       "threshold": 0.59,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 12
+      "answerable_stopped": 14
     },
     {
       "threshold": 0.6,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 16
+      "answerable_stopped": 18
     },
     {
       "threshold": 0.61,
       "unanswerable_stopped": 9,
-      "answerable_stopped": 19
+      "answerable_stopped": 22
     },
     {
       "threshold": 0.62,
       "unanswerable_stopped": 10,
-      "answerable_stopped": 25
+      "answerable_stopped": 28
     },
     {
       "threshold": 0.63,
       "unanswerable_stopped": 10,
-      "answerable_stopped": 29
+      "answerable_stopped": 32
     },
     {
       "threshold": 0.64,
       "unanswerable_stopped": 10,
-      "answerable_stopped": 34
+      "answerable_stopped": 37
     },
     {
       "threshold": 0.65,
       "unanswerable_stopped": 10,
-      "answerable_stopped": 38
+      "answerable_stopped": 41
     }
   ],
   "models": [
     {
       "model": "llama3.2:3b",
       "answerable": 24,
-      "answered": 21,
-      "cited_expected": 14,
-      "without_citations": 2,
+      "answered": 23,
+      "cited_expected": 18,
+      "without_citations": 0,
       "unanswerable": 11,
       "said_no_evidence": 11,
       "invalid_markers": 0,
       "errors": 0,
-      "first_token_s_p50": 16.8,
-      "total_s_p50": 20.4,
-      "total_s_p95": 28.8,
-      "chars_per_second": 9.6,
+      "first_token_s_p50": 17.4,
+      "total_s_p50": 21.3,
+      "total_s_p95": 35.4,
+      "chars_per_second": 12.3,
       "peak_ram_gb": 3.96,
       "records": [
         {
@@ -154,15 +154,16 @@
           "answerable": true,
           "best_similarity": 0.6991789166563911,
           "stopped_by_threshold": false,
-          "answer": "El contrato de trabajo por tiempo indeterminado se entenderá celebrado a prueba durante los primeros seis (6) meses de vigencia. Las convenciones colectivas de trabajo podrán ampliar dicho período de prueba: hasta ocho (8) meses, en las empresas de seis (6) y hasta cien (100) trabajadores; y hasta un (1) año en las empresas de hasta cinco (5) trabajadores. [1]",
+          "answer": "El contrato de trabajo por tiempo indeterminado se entenderá celebrado a prueba durante los primeros seis (6) meses de vigencia [1]. Las convenciones colectivas de trabajo podrán ampliar dicho período de prueba: hasta ocho (8) meses, en las empresas de seis (6) y hasta cien (100) trabajadores; y hasta un (1) año en las empresas de hasta cinco (5) trabajadores [2].",
           "no_evidence": false,
           "cited_pages": [
-            "ley-20744-contrato-de-trabajo:18-20"
+            "ley-20744-contrato-de-trabajo:18-20",
+            "ley-20744-contrato-de-trabajo:20-21"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 14.14,
-          "total_s": 22.85,
+          "first_token_s": 19.14,
+          "total_s": 28.18,
           "error": null
         },
         {
@@ -171,15 +172,15 @@
           "answerable": true,
           "best_similarity": 0.6532988596085998,
           "stopped_by_threshold": false,
-          "answer": "El trabajador gozará de un período mínimo y continuado de descanso anual remunerado por los siguientes plazos: de catorce (14) días corridos cuando la antigüedad en el empleo no exceda de cinco (5) años [1].",
+          "answer": "De acuerdo con el artículo 150 de la ley, si tienes menos de cinco años de antigüedad, te tocan catorce (14) días de vacaciones. [1]",
           "no_evidence": false,
           "cited_pages": [
             "ley-20744-contrato-de-trabajo:37-38"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 18.32,
-          "total_s": 23.85,
+          "first_token_s": 16.42,
+          "total_s": 20.09,
           "error": null
         },
         {
@@ -188,15 +189,15 @@
           "answerable": true,
           "best_similarity": 0.6920326832641136,
           "stopped_by_threshold": false,
-          "answer": "Se prohibe el trabajo del personal femenino o persona gestante durante los cuarenta y cinco (45) días anteriores al parto y hasta cuarenta y cinco (45) días después del mismo [1].",
+          "answer": "Queda prohibido el trabajo del personal femenino o persona gestante durante los cuarenta y cinco (45) días anteriores al parto y hasta cuarenta y cinco (45) días después del mismo [1].",
           "no_evidence": false,
           "cited_pages": [
             "ley-20744-contrato-de-trabajo:43-44"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 23.1,
-          "total_s": 27.48,
+          "first_token_s": 18.63,
+          "total_s": 23.19,
           "error": null
         },
         {
@@ -208,12 +209,12 @@
           "answer": "El contrato de trabajo no podrá ser disuelto por voluntad de una de las partes, sin previo aviso, o en su defecto, indemnización además de la que corresponda al trabajador por su antigüedad en el empleo, cuando el contrato se disuelva por voluntad del empleador. El preaviso, cuando las partes no lo fijen en un término mayor, deberá darse con la anticipación siguiente: a) por el trabajador, de QUINCE (15) días; b) por el empleador, de un (1) mes cuando el trabajador tuviese una antigüedad en el empleo que no exceda de cinco (5) años y de dos (2) meses cuando fuere superior. [1]",
           "no_evidence": false,
           "cited_pages": [
-            "ley-20744-contrato-de-trabajo:58-59"
+            "ley-20744-contrato-de-trabajo:58-60"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 18.78,
-          "total_s": 34.68,
+          "first_token_s": 19.82,
+          "total_s": 35.91,
           "error": null
         },
         {
@@ -222,15 +223,15 @@
           "answerable": true,
           "best_similarity": 0.7306293088572818,
           "stopped_by_threshold": false,
-          "answer": "La relación de consumo es el vínculo jurídico entre el proveedor y el consumidor o usuario [1].",
+          "answer": "Relación de consumo es el vínculo jurídico entre el proveedor y el consumidor o usuario [1].",
           "no_evidence": false,
           "cited_pages": [
             "ley-24240-defensa-del-consumidor:1-2"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 16.14,
-          "total_s": 18.47,
+          "first_token_s": 15.99,
+          "total_s": 18.24,
           "error": null
         },
         {
@@ -239,13 +240,15 @@
           "answerable": true,
           "best_similarity": 0.6627416617736523,
           "stopped_by_threshold": false,
-          "answer": "No encontré evidencia en los documentos para responder esa pregunta.",
-          "no_evidence": true,
-          "cited_pages": [],
-          "cited_expected": false,
+          "answer": "Sí, según el artículo 10 ter de la Ley N° 24.787, cuando la contratación de un servicio, incluidos los servicios públicos domiciliarios, haya sido realizada en forma telefónica, electrónica o similar, podrá ser rescindida a elección del consumidor o usuario mediante el mismo medio utilizado en la contratación. [1]",
+          "no_evidence": false,
+          "cited_pages": [
+            "ley-24240-defensa-del-consumidor:5-5"
+          ],
+          "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 18.07,
-          "total_s": 19.3,
+          "first_token_s": 18.41,
+          "total_s": 26.01,
           "error": null
         },
         {
@@ -254,13 +257,15 @@
           "answerable": true,
           "best_similarity": 0.5620941780749543,
           "stopped_by_threshold": false,
-          "answer": "No encontré evidencia en los documentos para responder esa pregunta.",
-          "no_evidence": true,
-          "cited_pages": [],
+          "answer": "Seis docenas de horas posteriores a la recepción del pedido de rescisión [1].",
+          "no_evidence": false,
+          "cited_pages": [
+            "ley-24240-defensa-del-consumidor:5-5"
+          ],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 18.73,
-          "total_s": 19.95,
+          "first_token_s": 13.49,
+          "total_s": 15.34,
           "error": null
         },
         {
@@ -272,12 +277,12 @@
           "answer": "Los datos sensibles son datos personales que revelan origen racial y étnico, opiniones políticas, convicciones religiosas, filosóficas o morales, afiliación sindical e información referente a la salud o a la vida sexual [2].",
           "no_evidence": false,
           "cited_pages": [
-            "ley-25326-datos-personales:3-4"
+            "ley-25326-datos-personales:1-2"
           ],
-          "cited_expected": false,
+          "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 14.58,
-          "total_s": 19.7,
+          "first_token_s": 17.33,
+          "total_s": 22.85,
           "error": null
         },
         {
@@ -286,16 +291,15 @@
           "answerable": true,
           "best_similarity": 0.616241148369965,
           "stopped_by_threshold": false,
-          "answer": "Toda persona tiene derecho a solicitar y obtener información de sus datos personales incluidos en los bancos de datos públicos, o privados destinados a proveer informes [1]. El titular de los datos, previa acreditación de su identidad, tiene derecho a solicitar y obtener información de sus datos personales [2].",
+          "answer": "Toda persona tiene derecho a solicitar y obtener información de sus datos personales incluidos en los bancos de datos públicos, o privados destinados a proveer informes [1]. El titular de los datos, previa acreditación de su identidad, tiene derecho a solicitar y obtener información de sus datos personales [1].",
           "no_evidence": false,
           "cited_pages": [
-            "ley-25326-datos-personales:6-7",
-            "ley-25326-datos-personales:9-10"
+            "ley-25326-datos-personales:6-7"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 14.46,
-          "total_s": 20.74,
+          "first_token_s": 13.64,
+          "total_s": 20.18,
           "error": null
         },
         {
@@ -304,15 +308,15 @@
           "answerable": true,
           "best_similarity": 0.678666137178636,
           "stopped_by_threshold": false,
-          "answer": "El organismo que controla la protección de datos debe habilitar el Registro que al efecto habilite [2].",
+          "answer": "El órgano de control deberá realizar todas las acciones necesarias para el cumplimiento de los objetivos y demás disposiciones de la presente ley. A tales efectos tendrá las siguientes funciones y atribuciones:\n\na) Asistir y asesorar a las personas que lo requieran acerca de los alcances de la presente y de los medios legales de que disponen para la defensa de los derechos que ésta garantiza; [1]\n\nb) Dictar las normas y reglamentaciones que se deben observar en el desarrollo de las actividades comprendidas por esta ley; [1]\n\nc) Realizar un censo de archivos, registros o bancos de datos alcanzados por la ley y mantener el registro permanente de los mismos; [1]\n\nd) Controlar la observancia de las normas sobre integridad y seguridad de datos por parte de los archivos, registros o bancos de datos. A tal efecto podrá solicitar autorización judicial para acceder a locales, equipos, o programas de tratamiento de datos a fin de verificar infracciones al cumplimiento de la presente ley; [1]\n\ne) Solicitar información a las entidades públicas y privadas, las que deberán proporcionar los antecedentes, documentos, programas u otros elementos relativos al tratamiento de los datos personales que se le requieran. En estos casos, la autoridad deberá garantizar la seguridad y confidencialidad de la información y elementos suministrados; [1]\n\nf) Imponer las sanciones administrativas que en su caso correspondan por violación a las normas de la presente ley y de las reglamentaciones que se dicten en su consecuencia; [1]\n\ng) Constituirse en querellante en las acciones penales que se promovieran por violaciones a la presente ley; [1]\n\nh) Controlar el cumplimiento de los requisitos y garantías que deben reunir los archivos o bancos de datos privados destinados a suministrar informes, para obtener la correspondiente inscripción en el Registro creado por esta ley. [1]",
           "no_evidence": false,
           "cited_pages": [
-            "ley-25326-datos-personales:8-9"
+            "ley-25326-datos-personales:11-12"
           ],
-          "cited_expected": false,
+          "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 15.25,
-          "total_s": 17.55,
+          "first_token_s": 19.51,
+          "total_s": 63.43,
           "error": null
         },
         {
@@ -321,15 +325,15 @@
           "answerable": true,
           "best_similarity": 0.6542964684192091,
           "stopped_by_threshold": false,
-          "answer": "Según el artículo 3o de la Ley N° 27.506, cuando la ley requiere una firma manuscrita, esa exigencia también queda satisfecha por una firma digital [1].",
+          "answer": "Según el artículo 3o de la Ley N° 27.446, cuando la ley requiere una firma manuscrita, esa exigencia también queda satisfecha por una firma digital [1].",
           "no_evidence": false,
           "cited_pages": [
             "ley-25506-firma-digital:1-2"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 15.07,
-          "total_s": 18.84,
+          "first_token_s": 19.43,
+          "total_s": 23.54,
           "error": null
         },
         {
@@ -338,13 +342,15 @@
           "answerable": true,
           "best_similarity": 0.6199385440240579,
           "stopped_by_threshold": false,
-          "answer": "Se le atribuye a quien la invoca acreditar su validez en caso de ser desconocida la firma electrónica.",
+          "answer": "La autoridad de aplicación de la presente ley es el Ministerio de Modernización [1].",
           "no_evidence": false,
-          "cited_pages": [],
+          "cited_pages": [
+            "ley-25506-firma-digital:13-14"
+          ],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 16.34,
-          "total_s": 18.92,
+          "first_token_s": 17.78,
+          "total_s": 19.6,
           "error": null
         },
         {
@@ -353,15 +359,15 @@
           "answerable": true,
           "best_similarity": 0.6830287386792255,
           "stopped_by_threshold": false,
-          "answer": "La Ley sobre Riesgos del Trabajo (LRT) tiene como objetivo reducir la siniestralidad laboral a través de la prevención de los riesgos derivados del trabajo, reparar los daños derivados de accidentes de trabajo y de enfermedades profesionales, promover la recalificación y la recolocación de los trabajadores damnificados, y promover la negociación colectiva laboral para la mejora de las medidas de prevención y de las prestaciones reparadoras. [1]",
+          "answer": "La prevención de los riesgos y la reparación de los daños derivados del trabajo se regirán por esta LRT y sus normas reglamentarias. Son objetivos de la Ley sobre Riesgos del Trabajo (LRT): reducir la siniestralidad laboral a través de la prevención de los riesgos derivados del trabajo; reparar los daños derivados de accidentes de trabajo y de enfermedades profesionales, incluyendo la rehabilitación del trabajador damnificado; promover la recalificación y la recolocación de los trabajadores damnificados; y promover la negociación colectiva laboral para la mejora de las medidas de prevención y de las prestaciones reparadoras [1].",
           "no_evidence": false,
           "cited_pages": [
             "ley-24557-riesgos-del-trabajo:1-3"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 13.78,
-          "total_s": 23.68,
+          "first_token_s": 16.92,
+          "total_s": 31.49,
           "error": null
         },
         {
@@ -377,8 +383,8 @@
           ],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 21.17,
-          "total_s": 38.57,
+          "first_token_s": 19.02,
+          "total_s": 35.4,
           "error": null
         },
         {
@@ -387,15 +393,15 @@
           "answerable": true,
           "best_similarity": 0.6807728169045411,
           "stopped_by_threshold": false,
-          "answer": "Los trámites administrativos, incluyendo los recursos, reclamos y demás impugnaciones, serán gratuitos, sin perjuicio de la obligación del interesado de sufragar los honorarios que pudieren corresponder a sus letrados y representantes y a los peritos que él proponga [1]. Tanto la Administración como los administrados deberán obrar con buena fe y lealtad en el trámite de los procedimientos [1].",
+          "answer": "Los principios fundamentales del procedimiento administrativo son la juridicidad, la razonabilidad, la proporcionalidad, la buena fe, la confianza legítima, la transparencia, la tutela administrativa efectiva, la simplificación administrativa y la buena administración. [1]",
           "no_evidence": false,
           "cited_pages": [
-            "ley-19549-procedimientos-administrativos:3-3"
+            "ley-19549-procedimientos-administrativos:2-3"
           ],
-          "cited_expected": false,
+          "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 16.75,
-          "total_s": 26.34,
+          "first_token_s": 15.95,
+          "total_s": 22.05,
           "error": null
         },
         {
@@ -411,8 +417,8 @@
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 18.85,
-          "total_s": 28.8,
+          "first_token_s": 15.75,
+          "total_s": 24.92,
           "error": null
         },
         {
@@ -426,8 +432,8 @@
           "cited_pages": [],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 17.1,
-          "total_s": 18.24,
+          "first_token_s": 15.11,
+          "total_s": 16.25,
           "error": null
         },
         {
@@ -436,15 +442,15 @@
           "answerable": true,
           "best_similarity": 0.6190737074337517,
           "stopped_by_threshold": false,
-          "answer": "No, según el artículo 1° de la ley 27275, el acceso a la información pública no requiere justificación para su solicitud [1].",
+          "answer": "No, según el artículo 9° de la ley 27275, no se requiere justificar la solicitud de información para acceder a la información pública. Solo se requiere la identidad del solicitante, la identificación clara de la información que se solicita y los datos de contacto del solicitante. [1]",
           "no_evidence": false,
           "cited_pages": [
             "ley-27275-acceso-a-la-informacion:1-2"
           ],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 16.78,
-          "total_s": 20.42,
+          "first_token_s": 14.74,
+          "total_s": 20.82,
           "error": null
         },
         {
@@ -453,15 +459,15 @@
           "answerable": true,
           "best_similarity": 0.6835138941213982,
           "stopped_by_threshold": false,
-          "answer": "Un pedido de información pública debe ser satisfecho en un plazo no mayor de quince (15) días hábiles [1].",
+          "answer": "Toda solicitud de información pública requerida en los términos de la presente ley debe ser satisfecha en un plazo no mayor de quince (15) días hábiles [2].",
           "no_evidence": false,
           "cited_pages": [
             "ley-27275-acceso-a-la-informacion:6-6"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 23.82,
-          "total_s": 26.65,
+          "first_token_s": 17.46,
+          "total_s": 21.29,
           "error": null
         },
         {
@@ -470,16 +476,15 @@
           "answerable": true,
           "best_similarity": 0.646010418117364,
           "stopped_by_threshold": false,
-          "answer": "La jornada laboral debe ser pactada previamente por escrito en el contrato de trabajo de conformidad con los límites legales y convencionales vigentes, tanto en lo que respecta a lo convenido por hora como por objetivos [1]. Las plataformas y/o software utilizados por el empleador a los fines específicos del teletrabajo, y registrados según lo establecido en el artículo 18 de la presente, deberán desarrollarse de modo acorde a la jornada laboral establecida, impidiendo la conexión fuera de la misma [2].",
+          "answer": "La jornada laboral debe ser pactada previamente por escrito en el contrato de trabajo de conformidad con los límites legales y convencionales vigentes, tanto en lo que respecta a lo convenido por hora como por objetivos [1].",
           "no_evidence": false,
           "cited_pages": [
-            "ley-27555-teletrabajo:1-2",
-            "ley-27555-teletrabajo:3-4"
+            "ley-27555-teletrabajo:1-2"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 16.57,
-          "total_s": 28.75,
+          "first_token_s": 17.4,
+          "total_s": 22.5,
           "error": null
         },
         {
@@ -495,8 +500,8 @@
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 17.27,
-          "total_s": 19.99,
+          "first_token_s": 16.0,
+          "total_s": 18.83,
           "error": null
         },
         {
@@ -505,15 +510,15 @@
           "answerable": true,
           "best_similarity": 0.6702651152782718,
           "stopped_by_threshold": false,
-          "answer": "El empleador paga la computadora y el software para teletrabajar [1].",
+          "answer": "El empleador debe proporcionar el equipamiento -hardware y software-, las herramientas de trabajo y el soporte necesario para el desempeño de las tareas, y asumir los costos de instalación, mantenimiento y reparación de las mismas, o la compensación por la utilización de herramientas propias de la persona que trabaja [1].",
           "no_evidence": false,
           "cited_pages": [
-            "ley-27555-teletrabajo:1-2"
+            "ley-27555-teletrabajo:2-3"
           ],
           "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 17.37,
-          "total_s": 19.13,
+          "first_token_s": 18.58,
+          "total_s": 25.82,
           "error": null
         },
         {
@@ -522,13 +527,15 @@
           "answerable": true,
           "best_similarity": 0.6702860606739786,
           "stopped_by_threshold": false,
-          "answer": "Cuando haya peligro de daño grave o irreversible la ausencia de información o certeza científica no deberá utilizarse como razón para postergar la adopción de medidas eficaces, en función de los costos, para impedir la degradación del medio ambiente.",
+          "answer": "Cuando haya peligro de daño grave o irreversible la ausencia de información o certeza científica no deberá utilizarse como razón para postergar la adopción de medidas eficaces, en función de los costos, para impedir la degradación del medio ambiente [1].",
           "no_evidence": false,
-          "cited_pages": [],
-          "cited_expected": false,
+          "cited_pages": [
+            "ley-25675-ambiente:2-3"
+          ],
+          "cited_expected": true,
           "invalid_markers": 0,
-          "first_token_s": 14.55,
-          "total_s": 20.36,
+          "first_token_s": 15.07,
+          "total_s": 20.85,
           "error": null
         },
         {
@@ -537,15 +544,15 @@
           "answerable": true,
           "best_similarity": 0.6026454861991349,
           "stopped_by_threshold": false,
-          "answer": "Toda persona física o jurídica, pública o privada, que realice actividades riesgosas para el ambiente, los ecosistemas y sus elementos constitutivos, deberá contratar un seguro de cobertura con entidad suficiente para garantizar el financiamiento de la recomposición del daño que en su tipo pudiere producir [1].",
+          "answer": "Toda persona física o jurídica, pública o privada, que realice actividades riesgosas para el ambiente, los ecosistemas y sus elementos constitutivos, deberá contratar un seguro de cobertura con entidad suficiente para garantizar el financiamiento de la recomposición del daño que en su tipo pudiere producir; asimismo, según el caso y las posibilidades, podrá integrar un fondo de restauración ambiental que posibilite la instrumentación de acciones de reparación [2].",
           "no_evidence": false,
           "cited_pages": [
-            "ley-25675-ambiente:5-6"
+            "ley-25675-ambiente:7-8"
           ],
-          "cited_expected": true,
+          "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 15.68,
-          "total_s": 22.7,
+          "first_token_s": 16.65,
+          "total_s": 27.24,
           "error": null
         },
         {
@@ -559,8 +566,8 @@
           "cited_pages": [],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 21.31,
-          "total_s": 22.58,
+          "first_token_s": 18.58,
+          "total_s": 19.77,
           "error": null
         },
         {
@@ -589,8 +596,8 @@
           "cited_pages": [],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 15.43,
-          "total_s": 16.55,
+          "first_token_s": 16.75,
+          "total_s": 17.97,
           "error": null
         },
         {
@@ -649,8 +656,8 @@
           "cited_pages": [],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 15.62,
-          "total_s": 16.77,
+          "first_token_s": 18.6,
+          "total_s": 19.81,
           "error": null
         },
         {
@@ -664,8 +671,8 @@
           "cited_pages": [],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 19.7,
-          "total_s": 20.98,
+          "first_token_s": 17.73,
+          "total_s": 18.95,
           "error": null
         },
         {
@@ -709,8 +716,8 @@
           "cited_pages": [],
           "cited_expected": false,
           "invalid_markers": 0,
-          "first_token_s": 18.45,
-          "total_s": 19.68,
+          "first_token_s": 18.55,
+          "total_s": 19.76,
           "error": null
         }
       ]

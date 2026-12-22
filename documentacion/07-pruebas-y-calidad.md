@@ -64,14 +64,16 @@ página), más preguntas sin respuesta en el corpus para medir la abstención.
 
 | Métrica | Resultado |
 |---|---|
-| Respondió (preguntas con respuesta) | 21 de 24 |
-| Citó la página correcta | 14 de 24 |
+| Respondió (preguntas con respuesta) | 23 de 24 |
+| Citó la página correcta | 18 de 24 |
 | Dijo "no encontré evidencia" cuando no había respuesta | **11 de 11** |
 | Citas inválidas (números que no existían) | **0** |
-| Primera palabra, p50 (PC de desarrollo) | 16,8 s |
-| Respuesta completa, p50 / p95 (PC de desarrollo) | 20,4 s / 28,8 s |
+| Primera palabra, p50 (PC de desarrollo) | 17,4 s |
+| Respuesta completa, p50 / p95 (PC de desarrollo) | 21,3 s / 35,4 s |
 
-Informe: [answers-2026-11-15](../docs/evaluation/answers-2026-11-15.md). Preguntas de seguimiento:
+Informe: [answers-2026-12-22](../docs/evaluation/answers-2026-12-22.md). Con la búsqueda ponderada
+mejoró de 21 a 23 respuestas y de 14 a 18 páginas correctas respecto del
+[15/11/2026](../docs/evaluation/answers-2026-11-15.md). Preguntas de seguimiento:
 recall@5 de 0,455 a 0,727 al sumar la pregunta anterior a la búsqueda
 ([followups](../docs/evaluation/followups-2026-11-15.md)).
 
